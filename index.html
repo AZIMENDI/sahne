@@ -98,19 +98,21 @@
 </head>
 <body>
 
-<!-- Açılış keçidi (Lando prototipindən): qara → qızılı → V → pəncərə -->
+<!-- Açılış keçidi (landonorris.com məntiqi): düz qızılı ekran → kiçik V monoqramı ştrix-ştrix yazılır → V pəncərəyə çevrilib sürətlə böyüyür -->
 <div class="lg-intro" id="lgIntro" aria-hidden="true">
   <svg id="lgIntroSvg">
     <defs>
       <mask id="lgHole" maskUnits="userSpaceOnUse">
         <rect id="lgHoleRect" x="0" y="0" fill="#fff"/>
-        <g id="lgHoleG"><path id="lgHoleV" fill="#000" opacity="0"/></g>
+        <g id="lgHoleG"><path id="lgHoleV" fill="#000"/></g>
       </mask>
+      <mask id="lgDrawL" maskUnits="userSpaceOnUse"><path id="lgDrawLP" fill="none" stroke="#fff"/></mask>
+      <mask id="lgDrawR" maskUnits="userSpaceOnUse"><path id="lgDrawRP" fill="none" stroke="#fff"/></mask>
     </defs>
-    <rect id="lgGoldRect" x="0" y="0" fill="#d4af37" mask="url(#lgHole)"/>
-    <g id="lgInkG"><path id="lgInkV" fill="#0b0b0a" fill-opacity="0" stroke="#0b0b0a" stroke-width="3" stroke-linejoin="round"/></g>
+    <rect id="lgGoldRect" x="0" y="0" fill="#d4af37" mask="url(#lgHole)" opacity="0"/>
+    <g id="lgInkG"><path id="lgInkL" fill="#16140f" mask="url(#lgDrawL)"/><path id="lgInkR" fill="#16140f" mask="url(#lgDrawR)"/></g>
   </svg>
-  <div class="black"></div>
+  <p class="lg-intro-name" lang="en">VUGAR AZIMANDI</p>
 </div>
 
 <header class="lg-bar" id="lgBar">
@@ -136,7 +138,7 @@
       <svg class="lg-fig" viewBox="0 0 1086 1448" role="img" aria-label="Vugar Azimandi"><image href="img/lando/vuqar_gold_cutout.webp" width="1086" height="1448"/></svg>
     </div>
     <div class="lg-head" id="lgHead">
-      <svg width="24" height="20" viewBox="0 0 100 82" aria-hidden="true"><path d="M0 0 L29 0 L50 49 L71 0 L100 0 L56 82 L44 82 Z" fill="#d4af37"/></svg>
+      <svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0 L29 0 L56.5 78 L50 100 Z M79 0 L92 0 L53.5 100 L50 100 Z" fill="#d4af37"/></svg>
       <h1 class="lg-name" lang="en"><i>Vugar</i> <b>AZIMANDI</b></h1>
       <small>Onlayn fərdi məşqçi</small>
     </div>
@@ -285,7 +287,7 @@
     </div>
   </div>
   <!-- A6: main.js modulu (three.js CDN) yüklənməsə statik görünüş -->
-  <script>addEventListener('load', function () { if (!window.__sahneBoot) document.body.classList.add('no3d'); });</script>
+  <!-- no3d: main.js yüklənməsə body-nin sonundakı yükləyici əlavə edir -->
 </section>
 
 <!-- Nəticələr: qapı açılır (sonra.js) -->
@@ -329,7 +331,7 @@
     <header class="sec-head">
       <small>Nəticələr</small>
       <h2>Real tələbələr, <em>real dəyişim.</em></h2>
-      <p>Xətti çək: əvvəl və sonra. Hər cütdə bədən eyni yerdə və eyni ölçüdədir, ona görə yalnız dəyişim görünür.</p>
+      <p>Xətti çək və ya <b>ƏVVƏL / SONRA</b> düyməsinə bas. Hər cütdə bədən eyni yerdə və eyni ölçüdədir, ona görə yalnız dəyişim görünür.</p>
     </header>
     <div class="rail-nav">
       <button type="button" id="resPrev" aria-label="Əvvəlki nəticə"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -460,9 +462,19 @@
 <script src="img/lando/imza2.js"></script>
 <script src="js/lando.js"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
-<script type="module" src="js/main.js"></script>
-<script type="module" src="js/sonra.js"></script>
-<script type="module" src="js/hesab.js"></script>
-<script type="module" src="js/donusum.js"></script>
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/sonra.js"><link rel="modulepreload" href="js/hesab.js"><link rel="modulepreload" href="js/donusum.js">
+<script type="module">
+  // Ağır 3D modullar açılış keçidi bitəndən sonra işə düşür (keçid ləngiməsin); fayllar yuxarıda artıq paralel yüklənir.
+  // Sıra əvvəlki kimidir. main.js yüklənməsə (CDN) → body.no3d (A6). Ən gec 3.5 san sonra başlayır.
+  let started = false;
+  const go = async () => {
+    if (started) return; started = true;
+    for (const m of ['./js/main.js', './js/sonra.js', './js/hesab.js', './js/donusum.js']) {
+      try { await import(m); } catch (e) { console.error(m, e); if (m.includes('main')) document.body.classList.add('no3d'); }
+    }
+  };
+  addEventListener('lg-intro-done', go, { once: true });
+  setTimeout(go, 3500);
+</script>
 </body>
 </html>

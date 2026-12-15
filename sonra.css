@@ -95,11 +95,13 @@
 .js-sonra .cmp-card { opacity: 0; transform: translateY(34px) scale(.97);
   transition: opacity .8s ease calc(var(--i) * 90ms), transform 1s var(--ease) calc(var(--i) * 90ms); }
 .js-sonra .cmp-card.in { opacity: 1; transform: none; }
-.cmp { position: relative; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; isolation: isolate; background: #2a261e;
+.cmp { position: relative; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; isolation: isolate; background: #2a261e; contain: layout paint;
   touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   box-shadow: 0 30px 50px -30px rgba(60, 44, 16, .55), 0 0 0 1px rgba(156, 124, 20, .2); transition: transform .4s var(--ease), box-shadow .4s var(--ease); }
 .cmp .bf, .cmp .af { position: absolute; inset: 0; }
-.cmp .af { clip-path: inset(0 0 0 var(--x)); }
+/* Hərəkət yalnız transform-dur (GPU kompozitor, yenidən çəkmə yoxdur): .af sağa sürüşür, içindəki .afi eyni qədər sola — şəkil yerində qalır, kənarı kəsilir */
+.cmp .af { overflow: hidden; transform: translate3d(92%, 0, 0); will-change: transform; }
+.cmp .afi { position: absolute; inset: 0; transform: translate3d(-92%, 0, 0); will-change: transform; }
 .cmp img, .cmp video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; filter: saturate(.86) contrast(1.03) sepia(.06); }
 .cmp::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
   background: linear-gradient(180deg, rgba(255, 246, 222, .1), transparent 30%, transparent 64%, rgba(22, 20, 15, .38)),
@@ -107,14 +109,14 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(255, 255, 255, .08); }
 .cmp .lb { position: absolute; top: 14px; z-index: 2; padding: 7px 11px; border-radius: 99px; font: 600 10px/1 Onest, sans-serif; letter-spacing: .2em;
   -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); transition: opacity .2s; pointer-events: none; }
-.cmp .lb.b { left: 14px; color: #f3eee4; background: rgba(22, 20, 15, .38); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); opacity: clamp(0, calc((var(--xn) - 20) / 10), 1); }
-.cmp .lb.a { right: 14px; color: var(--ink); background: rgba(212, 175, 55, .9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); opacity: clamp(0, calc((80 - var(--xn)) / 10), 1); }
-.cmp .hd { position: absolute; top: 0; bottom: 0; left: var(--x); width: 84px; margin-left: -42px; z-index: 3; touch-action: pan-y; cursor: ew-resize; }
+.cmp .lb.b { left: 14px; color: #f3eee4; background: rgba(22, 20, 15, .38); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.cmp .lb.a { right: 14px; color: var(--ink); background: rgba(212, 175, 55, .9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); opacity: 0; }
+.cmp .hd { position: absolute; top: 0; bottom: 0; left: 0; width: 84px; margin-left: -42px; z-index: 3; touch-action: pan-y; cursor: ew-resize; will-change: transform; }
 .cmp .hd::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px;
   background: linear-gradient(to bottom, rgba(243, 220, 138, .2), #f3dc8a 16%, #fff6d8 50%, #f3dc8a 84%, rgba(243, 220, 138, .2));
   box-shadow: 0 0 14px 2px rgba(243, 220, 138, .5), 0 0 0 .5px rgba(22, 20, 15, .25); }
 .cmp .hd b { position: absolute; top: 50%; left: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; display: grid; place-items: center;
-  background: rgba(22, 20, 15, .3); -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+  background: rgba(22, 20, 15, .58);   /* backdrop blur yox: hərəkət edən tutacaqda hər kadr yenidən hesablanırdı (telefonda ləngimə) */
   border: 1.5px solid rgba(243, 220, 138, .92); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 22px rgba(22, 20, 15, .35), 0 0 18px rgba(243, 220, 138, .42);
   transition: transform .3s var(--ease); }
 .cmp .hd b::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 1.5px solid rgba(243, 220, 138, .9); opacity: 0; }
@@ -122,6 +124,22 @@
 .cmp.drag .hd b { transform: scale(1.1); }
 .cmp-card.glint .hd b::after { animation: ring 1.5s ease-out .5s 2; }
 @keyframes ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+/* Bir toxunuşla ƏVVƏL ⇄ SONRA: qızılı göstərici xəttin hansı tərəfdə olduğunu göstərir */
+.cmp .flip { position: absolute; z-index: 4; left: 50%; bottom: 14px; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; padding: 4px;
+  border: 0; border-radius: 99px; background: rgba(22, 20, 15, .62); box-shadow: inset 0 0 0 1px rgba(243, 220, 138, .38), 0 10px 24px -8px rgba(0, 0, 0, .55);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .25s var(--ease); }
+.cmp .flip:active { transform: translateX(-50%) scale(.95); }
+.cmp .flip i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 99px;
+  background: linear-gradient(180deg, #f3dc8a, #d4af37); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 16px rgba(243, 220, 138, .45);
+  transition: transform .42s cubic-bezier(.3, 1.35, .5, 1); }
+.cmp .flip.a i { transform: translate3d(100%, 0, 0); }
+.cmp .flip span { position: relative; padding: 10px 15px; min-width: 74px; font: 700 10.5px/1 Onest, sans-serif; letter-spacing: .16em; color: #f3eee4; text-align: center; transition: color .2s; }
+.cmp .flip span.on { color: #16140f; }
+.cmp.punch { animation: punch .5s var(--ease); }
+@keyframes punch { 0% { transform: scale(1); } 35% { transform: scale(1.022); } 100% { transform: scale(1); } }
+.cmp .flash { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; background: radial-gradient(60% 50% at 50% 45%, rgba(255, 240, 190, .35), transparent 70%); }
+.cmp.punch .flash { animation: flash .5s ease-out; }
+@keyframes flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 @media (hover: hover) and (pointer: fine) {
   .cmp { cursor: ew-resize; }
   .cmp-card:hover .cmp { transform: translateY(-6px); box-shadow: 0 40px 60px -30px rgba(60, 44, 16, .6), 0 0 0 1px rgba(156, 124, 20, .3); }
@@ -324,7 +342,7 @@
   .rey-card { -webkit-backdrop-filter: none; backdrop-filter: none; background: #2a261e; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rey-bg i, .cmp-card.glint .hd b::after, .btn.gold::after, .rey-card .cap.in { animation: none !important; }
+  .rey-bg i, .cmp-card.glint .hd b::after, .btn.gold::after, .rey-card .cap.in, .cmp.punch, .cmp.punch .flash { animation: none !important; }
   .js-sonra .sec-head h2 .w, .js-sonra .sec-head small, .js-sonra .sec-head p, .js-sonra .cmp-card, .js-sonra .rey-card, .js-sonra .trial, .js-sonra .tr-list li,
   .js-sonra .res-foot, .js-sonra .sn-steps li { transition: opacity .3s ease !important; transform: none !important; filter: none !important; }
   .rey { transform: none; }

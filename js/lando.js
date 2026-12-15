@@ -334,47 +334,80 @@
     update();
   }
 
-  /* ── Açılış keçidi: qızılı → V → pəncərə ── */
+  /* ── Açılış keçidi (landonorris.com məntiqi) ──
+     Düz qızılı ekran → kiçik V monoqramı ştrix-ştrix yazılır (qalın sol, nazik sağ — "Vugar" serif hərfi kimi)
+     → şəkil hazır olanda V pəncərəyə çevrilir və sürətlə böyüyüb səhifəni açır. */
   function intro() {
     const box = $('lgIntro');
     if (!box) return;
-    const svg = $('lgIntroSvg'), holeG = $('lgHoleG'), holeV = $('lgHoleV'), inkG = $('lgInkG'), inkV = $('lgInkV');
     const start = () => document.body.classList.add('lg-loaded');
-    const vPath = (cx, cy, w) => {
-      const h = w * 0.82, x0 = cx - w / 2, y0 = cy - h / 2;
-      const P = [[0, 0], [0.29, 0], [0.5, 0.6], [0.71, 0], [1, 0], [0.56, 1], [0.44, 1]];
-      return 'M' + P.map(([x, y]) => `${(x0 + x * w).toFixed(1)} ${(y0 + y * h).toFixed(1)}`).join(' L') + ' Z';
-    };
+    const finish = () => { box.classList.add('done'); dispatchEvent(new Event('lg-intro-done')); };   // ağır 3D modulları bu siqnalla başlayır
+    // Monoqram vahid kvadratda (0..1): qalın sol qol, nazik sağ qol, üfüqi kəsikli uclar, iti alt künc
+    const ARM_L = [[0, 0], [0.29, 0], [0.565, 0.78], [0.5, 1]];
+    const ARM_R = [[0.79, 0], [0.92, 0], [0.535, 1], [0.5, 1]];
+    const poly = (P, x0, y0, s) => 'M' + P.map(([x, y]) => `${(x0 + x * s).toFixed(2)} ${(y0 + y * s).toFixed(2)}`).join(' L') + ' Z';
+    const line = (P, x0, y0, s) => 'M' + P.map(([x, y]) => `${(x0 + x * s).toFixed(2)} ${(y0 + y * s).toFixed(2)}`).join(' L');
     function run() {
-      if (reduce || scrollY > innerHeight) { box.classList.add('done'); start(); return; }   // səhifə ortadan açılıbsa keçidi göstərmə
+      if (reduce || scrollY > innerHeight) { finish(); start(); return; }   // səhifə ortadan açılıbsa keçidi göstərmə
       const W = innerWidth, H = innerHeight;
-      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      $('lgIntroSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
       for (const id of ['lgHoleRect', 'lgGoldRect']) { $(id).setAttribute('width', W); $(id).setAttribute('height', H); }
-      const cx = W / 2, cy = H * 0.47, w = Math.min(W, H) * 0.3;
-      holeV.setAttribute('d', vPath(cx, cy, w));
-      inkV.setAttribute('d', vPath(cx, cy, w));
-      holeG.style.transformOrigin = inkG.style.transformOrigin = `${cx}px ${cy + w * 0.82 * 0.38}px`;
-      const len = inkV.getTotalLength();
-      inkV.style.strokeDasharray = `${len} ${len}`;
-      inkV.style.strokeDashoffset = `${len}`;
-      setTimeout(() => box.classList.add('gold'), 150);
-      inkV.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 700, delay: 450, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' });
-      inkV.animate([{ fillOpacity: 0 }, { fillOpacity: 1 }], { duration: 300, delay: 1000, easing: 'ease-out', fill: 'forwards' });
-      inkG.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: 900, delay: 450, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
-      setTimeout(() => {
-        inkV.style.opacity = '0';
-        holeV.setAttribute('opacity', '1');
-        start();
-        const anim = holeG.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6)', offset: 0.3 }, { transform: 'scale(42)' }],
-          { duration: 1100, delay: 250, easing: 'cubic-bezier(.75,0,.2,1)', fill: 'forwards' });
-        anim.onfinish = () => box.classList.add('done');
-      }, 1450);
+      const s = Math.round(Math.min(64, Math.max(40, Math.min(W, H) * 0.11)));   // telefonda ~43 px, masaüstündə 64 px
+      const x0 = W / 2 - s / 2, y0 = H * 0.47 - s / 2;
+      $('lgInkL').setAttribute('d', poly(ARM_L, x0, y0, s));
+      $('lgInkR').setAttribute('d', poly(ARM_R, x0, y0, s));
+      $('lgHoleV').setAttribute('d', poly(ARM_L, x0, y0, s) + ' ' + poly(ARM_R, x0, y0, s));
+      // Yazılış: hər qol öz mərkəz xətti boyunca açılan maska ilə görünür (sol yuxarıdan aşağı, sağ aşağıdan yuxarı)
+      const pen = (id, P, w) => {
+        const el = $(id);
+        el.setAttribute('d', line(P, x0, y0, s)); el.setAttribute('stroke-width', (w * s).toFixed(1));
+        const len = el.getTotalLength();
+        el.setAttribute('stroke-dasharray', `${len.toFixed(2)} ${len.toFixed(2)}`); el.setAttribute('stroke-dashoffset', len.toFixed(2));
+        return { el, len };
+      };
+      const L = pen('lgDrawLP', [[0.14, -0.08], [0.53, 1.08]], 0.5);
+      const R = pen('lgDrawRP', [[0.51, 1.1], [0.87, -0.08]], 0.3);
+      // Maska içindəki animasiyanı Chrome yenidən çəkmir — ona görə hər kadr atributu özümüz yazırıq
+      const io = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      let tDraw = 0;                                                   // saat ilk kadrdan başlayır: yükləmə ləngisə də yazılış atlanmır
+      const drawTick = (now) => {
+        if (!tDraw) tDraw = now;
+        const e = now - tDraw;
+        for (const [o, d, ms] of [[L, 180, 420], [R, 520, 320]]) {
+          const k = Math.min(1, Math.max(0, (e - d) / ms));
+          o.el.setAttribute('stroke-dashoffset', (o.len * (1 - io(k))).toFixed(2));
+        }
+        if (e < 860) requestAnimationFrame(drawTick); else drawn();
+      };
+      requestAnimationFrame(drawTick);
+      $('lgInkG').animate([{ transform: 'translateY(4px)', opacity: 0.6 }, { transform: 'none', opacity: 1 }],
+        { duration: 600, delay: 180, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
+
+      // Pəncərə: V-nin qalın qolunun içindəki nöqtə mərkəz olur; o qədər böyüyür ki, qolun eni bütün ekranı örtsün
+      const ox = x0 + 0.33 * s, oy = y0 + 0.45 * s;
+      const S = Math.hypot(W, H) * 1.2 / (0.09 * s);
+      $('lgHoleG').style.transformOrigin = `${ox}px ${oy}px`;
+      let isDrawn, isReady;
+      const drawn = () => { isDrawn = true; if (isReady) reveal(); };
+      ready.then(() => { isReady = true; if (isDrawn) reveal(); });
+      function reveal() {
+        setTimeout(() => {                                               // yazılmış V bir an dayansın
+          $('lgGoldRect').setAttribute('opacity', '1');                    // eyni kadrda: düz fon → V deşikli fon
+          $('lgInkG').style.visibility = 'hidden';
+          box.classList.add('open');
+          start();
+          const anim = $('lgHoleG').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.18 }, { transform: `scale(${S.toFixed(0)})` }],
+            { duration: 820, easing: 'cubic-bezier(.7,0,.16,1)', fill: 'forwards' });
+          anim.onfinish = finish;
+        }, 260);
+      }
     }
     // Hero şəkli yüklənəndən sonra açılır (pəncərədən boş səhnə görünməsin); 4 san-dən çox gözləmir
-    let fired = false;
-    const go = () => { if (!fired) { fired = true; run(); } };
-    const im = new Image(); im.onload = im.onerror = go; im.src = `${IMG}vuqar_gold_cutout.webp`;
-    setTimeout(go, 4000);
+    let ok;
+    const ready = new Promise((r) => { ok = r; });
+    const im = new Image(); im.onload = im.onerror = () => ok(); im.src = `${IMG}vuqar_gold_cutout.webp`;
+    setTimeout(() => ok(), 4000);
+    run();                                                     // skript body-nin sonundadır: SVG artıq DOM-dadır, modulları gözləmirik
   }
 
   window.lgTopo = topo;              // kalkulyator kartı da eyni xətləri işlədir (js/hesab.js)

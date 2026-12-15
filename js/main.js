@@ -430,6 +430,8 @@ async function main() {
   addEventListener('resize', resize);
   addEventListener('touchstart', wall.retry, { passive: true });   // iOS enerji rejimi: jestlə yenidən oynat
   resize();
+  // Shader-lər arxa planda yığılır (KHR_parallel_shader_compile): ilk kadr bütün səhifəni 1–2 san dondurmur
+  try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync', e); }
   frame(performance.now(), true);                          // ilk kadr (səhnə hələ aşağıdadırsa da hazır olsun)
   document.body.classList.add('ready');
   window.__sahne = { renderer, videos: wall.videos, phase, copy: COPY, TOTAL, P: { A1, P1, D1, Y1, B1, Q1, R1 } };

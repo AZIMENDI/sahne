@@ -3,6 +3,7 @@
 // GLB bir dəfə yüklənir (A5): 01 Zəng və 06 Panel eyni modelin klonunu alır.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // GLB meshopt + webp ilə sıxılıb (3.9 → 1.1 MB)
 import { texMaterial } from './util.js';
 
 const MODEL = { h: 0.1634, centerY: 0.0817, centerZ: -0.0025 };
@@ -26,7 +27,7 @@ const cache = new Map();                           // url → GLTF promise (rən
 /** Modeli yükləməyə başlayır (main.js bütün yükləmələri paralel başladır); təkrar çağırış eyni vədi qaytarır. */
 export function preloadPhone(url) {
   if (!cache.has(url)) {
-    cache.set(url, new GLTFLoader().loadAsync(url).then((gltf) => {
+    cache.set(url, new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then((gltf) => {
       gltf.scene.traverse((o) => { if (o.isMesh) recolor(o.material); });   // materiallar klonlar arasında ortaqdır
       return gltf;
     }));

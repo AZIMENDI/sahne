@@ -3,6 +3,7 @@
 // isti işığı klaviaturaya düşür. Model metr vahidindədir (30 sm) → SCALE ilə qəhrəman ölçüsünə böyüyür.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';   // GLB meshopt + webp ilə sıxılıb (5.2 → 0.9 MB)
 import { phase, lerp, shadowMaterial } from './util.js';
 
 const SCALE = 4;                          // 0.30 m → 1.2 m
@@ -17,7 +18,7 @@ const INTRO_TILT = 0.9;                                 // rad: intro = 0-da lap
 let gltfP = null;
 /** Yükləməni erkən başladır (main.js-də digər yükləmələrlə paralel, A5). */
 export function preloadLaptop() {
-  gltfP = gltfP || new GLTFLoader().loadAsync(MODEL_URL);
+  gltfP = gltfP || new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODEL_URL);
   return gltfP;
 }
 

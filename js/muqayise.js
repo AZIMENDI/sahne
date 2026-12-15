@@ -34,11 +34,13 @@ export function compareCard(r, i) {
   const before = r.before ? `<img src="${r.before}" width="900" height="1193" alt="Əvvəl — ${altText(r)}" loading="lazy" decoding="async" draggable="false" style="object-position:50% 100%">` : img('a', `Əvvəl — ${altText(r)}`);
   const after = r.video ? `<video muted loop playsinline preload="none" data-src="${r.video}" poster="${r.poster}" aria-label="Sonra — ${altText(r)}"></video>` : img('b', `Sonra — ${altText(r)}`);
   c.innerHTML = `<div class="cmp" role="slider" tabindex="0" aria-label="Əvvəl və sonra müqayisəsi: ${altText(r)}"
-      aria-valuemin="0" aria-valuemax="100" aria-valuenow="92" style="--x:92%;--xn:92">
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="92">
       <div class="bf">${before}</div>
-      <div class="af">${after}</div>
+      <div class="af"><div class="afi">${after}</div></div>
+      <span class="flash" aria-hidden="true"></span>
       <span class="lb b">ƏVVƏL</span><span class="lb a">SONRA</span>
       <i class="hd" aria-hidden="true"><b>${CHEV}</b></i>
+      <button class="flip" type="button" aria-label="Əvvəl və sonra arasında keç"><i></i><span class="on">ƏVVƏL</span><span>SONRA</span></button>
     </div>${statHtml(r)}`;
   wire(c);
   if (r.video) playWhenSeen(c.querySelector('video'));
@@ -55,74 +57,100 @@ function playWhenSeen(v) {
   }, { threshold: 0.25 }).observe(v);
 }
 
-/** Bütün qarşılıqlı təsir: tutacaqdan çəkmə, toxunub aparma, siçan izləmə, klaviatura, görünəndə bir dəfə göstəriş. */
+/**
+ * Bütün qarşılıqlı təsir bir yay (spring) dövründən keçir: barmaq, siçan, klaviatura, ƏVVƏL⇄SONRA düyməsi.
+ * Hərəkət yalnız transform-dur (yenidən çəkmə yox), ona görə zəif telefonda da 60 kadr qalır.
+ * x = xəttin yeri (%): 100 → tam ƏVVƏL, 0 → tam SONRA.
+ */
 function wire(c) {
-  const box = c.querySelector('.cmp'), hd = c.querySelector('.hd');
-  let x = 92, raf = 0, touched = false;
-  const set = (v) => {
-    x = clamp(v, 3, 97);
-    box.style.setProperty('--x', `${x.toFixed(2)}%`);
-    box.style.setProperty('--xn', x.toFixed(2));
+  const box = c.querySelector('.cmp'), af = box.querySelector('.af'), afi = box.querySelector('.afi'), hd = box.querySelector('.hd');
+  const lbB = box.querySelector('.lb.b'), lbA = box.querySelector('.lb.a'), flip = box.querySelector('.flip');
+  const [sB, sA] = flip.querySelectorAll('span');
+  let W = box.clientWidth || 340, x = 92, v = 0, goal = 92, omega = 16, raf = 0, last = 0, touched = false, side = null;
+  new ResizeObserver(() => { W = box.clientWidth; paint(); }).observe(box);
+
+  function paint() {
+    af.style.transform = `translate3d(${x}%,0,0)`;
+    afi.style.transform = `translate3d(${-x}%,0,0)`;
+    hd.style.transform = `translate3d(${(x / 100 * W).toFixed(1)}px,0,0)`;
+    lbB.style.opacity = clamp((x - 20) / 10, 0, 1);
+    lbA.style.opacity = clamp((80 - x) / 10, 0, 1);
+    const now = x >= 50 ? 'b' : 'a';
+    if (now !== side) { side = now; flip.classList.toggle('a', now === 'a'); sB.classList.toggle('on', now === 'b'); sA.classList.toggle('on', now === 'a'); }
+  }
+  // Kritik sönümlənmiş yay: hədəfə yumşaq, sıçramadan çatır; dt-yə bağlıdır (60/120 Hz eyni hiss)
+  function step(t) {
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+    const a = omega * omega * (goal - x) - 2 * omega * v;
+    v += a * dt; x += v * dt;
+    if (Math.abs(goal - x) < 0.03 && Math.abs(v) < 0.5) { x = goal; v = 0; raf = 0; }
+    else raf = requestAnimationFrame(step);
+    paint();
     box.setAttribute('aria-valuenow', Math.round(x));
-  };
-  const tween = (to, ms, ease = easeOut) => {
-    cancelAnimationFrame(raf);
-    if (reduce.matches) { set(to); return; }
-    const from = x, t0 = performance.now();
-    const step = (now) => { const k = Math.min(1, (now - t0) / ms); set(from + (to - from) * ease(k)); if (k < 1) raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
+  }
+  const to = (g, w = 16) => {
+    goal = g; omega = w;
+    if (reduce.matches) { x = g; v = 0; paint(); return; }
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
   };
   const pct = (e) => { const b = box.getBoundingClientRect(); return (e.clientX - b.left) / b.width * 100; };
   const user = () => { touched = true; c.classList.add('used'); };
+  paint();
 
-  // Çəkmə: şəklin İSTƏNİLƏN yerindən barmağı yana çək — xətt barmaqla birlikdə gedir (sıçramır, nisbi hərəkət).
+  // Düymə: bir toxunuş — tam ƏVVƏL ⇄ tam SONRA; kart yüngülcə "zərbə" verir, Android-də qısa titrəyiş
+  flip.addEventListener('pointerdown', (e) => e.stopPropagation());
+  let hold = null;                                // masaüstü: düymədən sonra xətt siçanı izləmir, ta ki siçan 60 px uzaqlaşana qədər
+  flip.addEventListener('click', (e) => {
+    e.stopPropagation(); user(); hold = { x: e.clientX, y: e.clientY };
+    to(goal >= 50 ? 0 : 100, 13);
+    box.classList.remove('punch'); void box.offsetWidth; box.classList.add('punch');
+    if (navigator.vibrate) try { navigator.vibrate(8); } catch { /* bəzi brauzerlər icazə vermir */ }
+  });
+
+  // Çəkmə: şəklin istənilən yerindən yana çək — xətt barmaqla birlikdə gedir (nisbi, sıçramır).
   // Şaquli sürüşmə səhifəyə qalır (touch-action: pan-y); brauzer onu götürəndə pointercancel gəlir.
-  // Xətt barmağa yumşaq çatır (lerp), ona görə titrəmir.
-  let drag = null, goal = x, chase = 0, moved = false;
-  const follow = () => {
-    x += (goal - x) * 0.35;
-    set(Math.abs(goal - x) < 0.05 ? goal : x);
-    chase = Math.abs(goal - x) > 0.05 || drag ? requestAnimationFrame(follow) : 0;
-  };
+  let drag = null, moved = false;
   box.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && finePointer.matches && !e.target.closest('.hd')) return;   // masaüstündə xətt siçanı onsuz da izləyir
-    const w = box.getBoundingClientRect().width;
-    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: x, w, on: !!e.target.closest('.hd') };
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: goal, on: !!e.target.closest('.hd') };
     moved = false;
-    if (drag.on) { user(); cancelAnimationFrame(raf); box.setPointerCapture(e.pointerId); box.classList.add('drag'); }
+    if (drag.on) { user(); box.setPointerCapture(e.pointerId); box.classList.add('drag'); }
   });
   box.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-    if (!drag.on) {                               // hələ qərar yoxdur: yana çəkirsə xətti tutur
-      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
-      drag.on = true; drag.sx = e.clientX; drag.x0 = x;
-      user(); cancelAnimationFrame(raf); box.setPointerCapture(e.pointerId); box.classList.add('drag');
+    if (drag && e.pointerId === drag.id) {
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.on) {                             // hələ qərar yoxdur: yana çəkirsə xətti tutur
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+        drag.on = true; drag.sx = e.clientX; drag.x0 = x;
+        user(); box.setPointerCapture(e.pointerId); box.classList.add('drag');
+      }
+      moved = true;
+      to(clamp(drag.x0 + (e.clientX - drag.sx) / W * 100, 0, 100), 34);   // sərt yay: barmağa demək olar dərhal yapışır, amma titrəmir
+      return;
     }
-    moved = true;
-    goal = clamp(drag.x0 + (e.clientX - drag.sx) / drag.w * 100, 3, 97);
-    if (!chase) chase = requestAnimationFrame(follow);
+    if (e.pointerType !== 'mouse' || !finePointer.matches || box.classList.contains('drag') || e.target.closest('.flip')) return;
+    if (hold) { if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < 60) return; hold = null; }
+    user(); to(clamp(pct(e), 0, 100), 20);
   });
   const up = (e) => { if (drag && e.pointerId === drag.id) { drag = null; box.classList.remove('drag'); } };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
-  // Qısa toxunuş/klik (çəkmədən): xətt toxunulan yerə yumşaq gedir
-  box.addEventListener('click', (e) => { if (moved || e.target.closest('.hd')) { moved = false; return; } user(); tween(pct(e), 380); });
-  // Masaüstü: xətt siçanı izləyir
-  box.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || !finePointer.matches || box.classList.contains('drag')) return;
-    user(); tween(pct(e), 260);
-  });
+  box.addEventListener('pointerleave', () => { hold = null; });
+  // Qısa toxunuş (çəkmədən): xətt toxunulan yerə yumşaq gedir
+  box.addEventListener('click', (e) => { if (moved || e.target.closest('.hd, .flip')) { moved = false; return; } user(); to(clamp(pct(e), 0, 100), 14); });
   box.addEventListener('keydown', (e) => {
-    const k = { ArrowLeft: x - 5, ArrowRight: x + 5, Home: 3, End: 97 }[e.key];
+    if (e.target === flip) return;
+    const k = { ArrowLeft: goal - 5, ArrowRight: goal + 5, Home: 0, End: 100, ' ': goal >= 50 ? 0 : 100 }[e.key];
     if (k == null) return;
-    e.preventDefault(); user(); tween(k, 200);
+    e.preventDefault(); user(); to(clamp(k, 0, 100), 18);
   });
-  // Kart ekranın ortasına gələndə: xətt 92% → 50% sürüşür, tutacaq parlayır, rəqəm sayılır
+  // Kart ekranın ortasına gələndə: bir dəfə tam ƏVVƏL → tam SONRA keçidi (fərq hiss olunsun), sonra ortada dayanır
   onceVisible(c, () => {
     countUp(c);
     if (touched) return;
-    if (reduce.matches) { set(50); return; }
-    setTimeout(() => { if (!touched) { tween(50, 1500, (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)); c.classList.add('glint'); } }, 250);
+    if (reduce.matches) { to(50); return; }
+    setTimeout(() => { if (!touched) to(100, 12); }, 200);
+    setTimeout(() => { if (!touched) { to(0, 9); c.classList.add('glint'); } }, 750);
+    setTimeout(() => { if (!touched) to(50, 8); }, 1900);
   }, 0.6);
 }
 
