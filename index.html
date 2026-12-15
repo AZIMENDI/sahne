@@ -469,7 +469,8 @@
   let started = false;
   const go = async () => {
     if (started) return; started = true;
-    for (const m of ['./js/main.js', './js/sonra.js', './js/hesab.js', './js/donusum.js']) {
+    // Ünvanlar modulepreload linklərindən gəlir: deploy skripti onları /sahne/js/... edir, ona görə hər ünvanda işləyir
+    for (const m of [...document.querySelectorAll('link[rel=modulepreload]')].map((l) => l.href)) {
       try { await import(m); } catch (e) { console.error(m, e); if (m.includes('main')) document.body.classList.add('no3d'); }
     }
   };
