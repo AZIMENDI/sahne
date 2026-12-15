@@ -77,13 +77,106 @@
     svgT.innerHTML = `<path d="${d}" fill="none" stroke="${stroke}" stroke-opacity="${op}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
   }
 
+  /* ── Hero fonu: canlı topoqrafiya ──
+     Eyni 3 təpə, amma xətlər yavaş "nəfəs alır" (dalğa fazası zamanla sürüşür) və barmaq/siçan
+     altında torpaq qabarır: yaxın nöqtələr kənara itələnir, ən yaxın xətlər qızılı yanır.
+     Toxunuş yoxdursa (telefonda) görünməz "kursor" kadrda yavaş gəzir ki, canlılıq yenə görünsün.
+     Azaldılmış hərəkətdə statik qalır. Yalnız hero ekrandaykən işləyir (whileSeen). */
+  function liveTopo(svgT, watchEl) {
+    const w = 1000, h = 1600, R = 250, N = 90;
+    svgT.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svgT.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svgT.innerHTML =
+      '<path fill="none" stroke="#1a1a14" stroke-opacity="0.13" stroke-width="1.3" vector-effect="non-scaling-stroke"/>' +
+      '<path fill="none" stroke="#b8932a" stroke-opacity="0.6" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+    const [ink, gold] = svgT.querySelectorAll('path');
+    const hills = [[180, 420, 7], [820, 980, 8], [380, 1420, 6]];
+    const ptr = { x: -9999, y: -9999, tx: -9999, ty: -9999, last: -1e9 };   // hamar izlənən nöqtə
+    let lift = 0;                                                            // qabarma gücü (0 → 1)
+
+    const toView = (cx, cy) => {
+      const m = svgT.getScreenCTM();
+      if (!m) return null;
+      const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
+      return [p.x, p.y];
+    };
+    const onPtr = (e) => {
+      const v = toView(e.clientX, e.clientY);
+      if (!v) return;
+      [ptr.tx, ptr.ty] = v;
+      ptr.last = performance.now();
+    };
+    addEventListener('pointermove', onPtr, { passive: true });
+    addEventListener('pointerdown', onPtr, { passive: true });
+
+    function draw(time, snap) {
+      const t = reduce ? 0 : time / 1000;
+      const idle = time - ptr.last > 2200;
+      if (idle && !reduce) {                       // gəzən görünməz kursor: Lissajous yolu
+        ptr.tx = w * (0.5 + 0.34 * Math.sin(t * 0.21)) ;
+        ptr.ty = h * (0.48 + 0.3 * Math.sin(t * 0.13 + 1.2));
+      }
+      if (ptr.x < -9000 || snap) { ptr.x = ptr.tx; ptr.y = ptr.ty; }
+      const k = idle ? 0.02 : 0.12;
+      ptr.x += (ptr.tx - ptr.x) * k; ptr.y += (ptr.ty - ptr.y) * k;
+      lift += ((reduce ? 0 : idle ? 0.55 : 1) - lift) * 0.05;
+
+      // Hamar əyri: nöqtələrin ortaları arasında kvadrat Bézier (künclər görünmür)
+      const f = (v) => v.toFixed(1);
+      const smooth = (P, closed) => {
+        const m = (i) => [(P[i][0] + P[(i + 1) % P.length][0]) / 2, (P[i][1] + P[(i + 1) % P.length][1]) / 2];
+        if (closed) {
+          let s = `M${f(m(P.length - 1)[0])} ${f(m(P.length - 1)[1])}`;
+          for (let i = 0; i < P.length; i++) { const q = m(i); s += ` Q${f(P[i][0])} ${f(P[i][1])} ${f(q[0])} ${f(q[1])}`; }
+          return s + 'Z ';
+        }
+        let s = `M${f(P[0][0])} ${f(P[0][1])}`;
+        for (let i = 1; i < P.length - 1; i++) { const q = m(i); s += ` Q${f(P[i][0])} ${f(P[i][1])} ${f(q[0])} ${f(q[1])}`; }
+        return s + ` L${f(P[P.length - 1][0])} ${f(P[P.length - 1][1])} `;
+      };
+      const GR = 150 * lift;                       // yalnız barmağa bu qədər yaxın hissə qızılı yanır
+      let dInk = '', dGold = '';
+      hills.forEach(([cx, cy, n], hi) => {
+        for (let r = 1; r <= n; r++) {
+          const rad = (46 * r + 14 * r * r * 0.35) * (1 + 0.018 * Math.sin(t * 0.7 + r * 0.9 + hi));
+          const P = [], close = [];
+          for (let a = 0; a < N; a++) {
+            const th = (a / N) * Math.PI * 2;
+            const wob = 1 + 0.16 * Math.sin(3 * th + hi + r * 0.6 + t * 0.16)
+              + 0.09 * Math.sin(5 * th + hi * 2.1 - t * 0.11) + 0.05 * Math.sin(7 * th + r + t * 0.23);
+            let x = cx + Math.cos(th) * rad * 1.25 * wob, y = cy + Math.sin(th) * rad * wob;
+            const dx = x - ptr.x, dy = y - ptr.y, d = Math.hypot(dx, dy) || 1;
+            const push = lift * 70 * Math.exp(-(d * d) / (R * R));   // barmaq altında təpə qalxır
+            x += (dx / d) * push; y += (dy / d) * push;
+            P.push([x, y]);
+            close.push(Math.hypot(x - ptr.x, y - ptr.y) < GR);
+          }
+          dInk += smooth(P, true);
+          // qızılı: halqanın yalnız barmaq yanındakı ardıcıl parçaları
+          const start = close.indexOf(false);
+          if (start < 0) { dGold += smooth(P, true); continue; }
+          let run = [];
+          for (let j = 1; j <= N; j++) {
+            const i = (start + j) % N;
+            if (close[i]) run.push(P[i]);
+            if ((!close[i] || j === N) && run.length > 2) dGold += smooth(run, false);
+            if (!close[i]) run = [];
+          }
+        }
+      });
+      ink.setAttribute('d', dInk);
+      gold.setAttribute('d', dGold);
+    }
+    whileSeen(watchEl, (snap) => draw(performance.now(), snap));
+  }
+
   /* ── Hero: tam ekran Vüqar → ortada kart, "Vüqardan mesaj", axan yazı, imza; sonda səhnə rənginə keçid ── */
   function hero() {
     const stage = $('lgStage');
     if (!stage) return;
     const sticky = stage.querySelector('.lg-sticky'), frame = $('lgFrame'), head = $('lgHead'), hint = $('lgHint');
     const msg = $('lgMsg'), marquee = $('lgMarquee'), sig = $('lgSig'), topoBg = stage.querySelector('.lg-topo');
-    topo($('lgTopoHero'), '#1a1a14', 0.13);
+    liveTopo($('lgTopoHero'), stage);
     const PHRASES = ['Hər kəs məşq etdirə bilər.', 'Amma hər kəs mentor ola bilməz.'];
     marquee.innerHTML = Array.from({ length: 6 }, (_, i) => `<span class="${i % 2 ? 'f' : 'o'}">${PHRASES[i % 2]}&nbsp;·&nbsp;</span>`).join('');
     const drawTo = makeSig('lgSig', 'lgPen', 'lgSigImg');
