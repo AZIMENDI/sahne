@@ -308,7 +308,7 @@
       endDraw(easeInOut(drawn));
       const fr = endCard.getBoundingClientRect();
       const off = clamp01((innerHeight - fr.top) / (innerHeight + fr.height));          // 0 → 1 kart ekrandan keçdikcə
-      const ty = (1 - off) * figBox.offsetHeight * 0.115;
+      const ty = (1 - off) * figBox.offsetHeight * 0.04;                               // az qalxır: şəklin altı (bel) kəsilməsin
       figY = snap || reduce ? ty : figY + (ty - figY) * 0.12;
       endFig.style.transform = `translate3d(-50%, ${figY.toFixed(1)}px, 0)`;
     });
