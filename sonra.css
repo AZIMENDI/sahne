@@ -40,6 +40,7 @@
 /* Masaüstü oxları (şüşə düymələr) */
 .rail-nav { display: none; align-items: center; gap: 10px; flex: 0 0 auto; }
 @media (min-width: 900px) and (hover: hover) { .rail-nav { display: flex; } }
+.res .rail-nav { display: flex; }   /* nəticələr: telefonda da oxlar (şəkil üzərində yana çəkmək xətti aparır) */
 .rail-nav .count { margin-right: 8px; color: var(--ink-soft); font: 500 13px/1 Onest, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
 .rail-nav .count b { color: var(--ink); font-weight: 600; }
 .rail-nav button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--gold-deep);
@@ -95,7 +96,7 @@
   transition: opacity .8s ease calc(var(--i) * 90ms), transform 1s var(--ease) calc(var(--i) * 90ms); }
 .js-sonra .cmp-card.in { opacity: 1; transform: none; }
 .cmp { position: relative; aspect-ratio: 3 / 4; border-radius: 22px; overflow: hidden; isolation: isolate; background: #2a261e;
-  touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   box-shadow: 0 30px 50px -30px rgba(60, 44, 16, .55), 0 0 0 1px rgba(156, 124, 20, .2); transition: transform .4s var(--ease), box-shadow .4s var(--ease); }
 .cmp .bf, .cmp .af { position: absolute; inset: 0; }
 .cmp .af { clip-path: inset(0 0 0 var(--x)); }
@@ -108,7 +109,7 @@
   -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); transition: opacity .2s; pointer-events: none; }
 .cmp .lb.b { left: 14px; color: #f3eee4; background: rgba(22, 20, 15, .38); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); opacity: clamp(0, calc((var(--xn) - 20) / 10), 1); }
 .cmp .lb.a { right: 14px; color: var(--ink); background: rgba(212, 175, 55, .9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); opacity: clamp(0, calc((80 - var(--xn)) / 10), 1); }
-.cmp .hd { position: absolute; top: 0; bottom: 0; left: var(--x); width: 56px; margin-left: -28px; z-index: 3; touch-action: pan-y; cursor: ew-resize; }
+.cmp .hd { position: absolute; top: 0; bottom: 0; left: var(--x); width: 84px; margin-left: -42px; z-index: 3; touch-action: pan-y; cursor: ew-resize; }
 .cmp .hd::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px;
   background: linear-gradient(to bottom, rgba(243, 220, 138, .2), #f3dc8a 16%, #fff6d8 50%, #f3dc8a 84%, rgba(243, 220, 138, .2));
   box-shadow: 0 0 14px 2px rgba(243, 220, 138, .5), 0 0 0 .5px rgba(22, 20, 15, .25); }

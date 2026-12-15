@@ -1,6 +1,6 @@
 // Nəticələr: öncə/sonra müqayisə kartları. Şəkillər skelet nöqtələrinə görə hizalanıb (eyni gövdə ölçüsü və yeri),
 // ona görə xətt hərəkət edəndə bədən yerində qalır, yalnız dəyişim görünür.
-// Toxunuşda: şəklin özü sıranı sürüşdürür, xətti yalnız tutacaqdan çəkmək olar, şəklə toxunmaq xətti ora aparır.
+// Toxunuşda: şəklin istənilən yerindən yana çəkmək xətti aparır; kartları dəyişmək üçün oxlar və ya kartın altı/arası.
 // Masaüstündə: xətt siçanı izləyir. Klaviatura: ox düymələri. Rəqəmlər yalnız Results.tsx-dəndir.
 import { clamp, easeOut, el, finePointer, onceVisible, reduce } from './sonra-ui.js';
 
@@ -75,16 +75,38 @@ function wire(c) {
   const pct = (e) => { const b = box.getBoundingClientRect(); return (e.clientX - b.left) / b.width * 100; };
   const user = () => { touched = true; c.classList.add('used'); };
 
-  // Tutacaq: üfüqi çəkmə JS-ə, şaquli sürüşmə səhifəyə qalır (touch-action: pan-y)
-  hd.addEventListener('pointerdown', (e) => {
-    user(); cancelAnimationFrame(raf);
-    hd.setPointerCapture(e.pointerId); box.classList.add('drag');
+  // Çəkmə: şəklin İSTƏNİLƏN yerindən barmağı yana çək — xətt barmaqla birlikdə gedir (sıçramır, nisbi hərəkət).
+  // Şaquli sürüşmə səhifəyə qalır (touch-action: pan-y); brauzer onu götürəndə pointercancel gəlir.
+  // Xətt barmağa yumşaq çatır (lerp), ona görə titrəmir.
+  let drag = null, goal = x, chase = 0, moved = false;
+  const follow = () => {
+    x += (goal - x) * 0.35;
+    set(Math.abs(goal - x) < 0.05 ? goal : x);
+    chase = Math.abs(goal - x) > 0.05 || drag ? requestAnimationFrame(follow) : 0;
+  };
+  box.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && finePointer.matches && !e.target.closest('.hd')) return;   // masaüstündə xətt siçanı onsuz da izləyir
+    const w = box.getBoundingClientRect().width;
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x0: x, w, on: !!e.target.closest('.hd') };
+    moved = false;
+    if (drag.on) { user(); cancelAnimationFrame(raf); box.setPointerCapture(e.pointerId); box.classList.add('drag'); }
   });
-  hd.addEventListener('pointermove', (e) => { if (box.classList.contains('drag')) set(pct(e)); });
-  const up = () => box.classList.remove('drag');
-  hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
-  // Toxunuş/klik: xətt toxunulan yerə yumşaq gedir (sürüşdürmədən sonra click gəlmir)
-  box.addEventListener('click', (e) => { if (e.target.closest('.hd')) return; user(); tween(pct(e), 380); });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.on) {                               // hələ qərar yoxdur: yana çəkirsə xətti tutur
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+      drag.on = true; drag.sx = e.clientX; drag.x0 = x;
+      user(); cancelAnimationFrame(raf); box.setPointerCapture(e.pointerId); box.classList.add('drag');
+    }
+    moved = true;
+    goal = clamp(drag.x0 + (e.clientX - drag.sx) / drag.w * 100, 3, 97);
+    if (!chase) chase = requestAnimationFrame(follow);
+  });
+  const up = (e) => { if (drag && e.pointerId === drag.id) { drag = null; box.classList.remove('drag'); } };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+  // Qısa toxunuş/klik (çəkmədən): xətt toxunulan yerə yumşaq gedir
+  box.addEventListener('click', (e) => { if (moved || e.target.closest('.hd')) { moved = false; return; } user(); tween(pct(e), 380); });
   // Masaüstü: xətt siçanı izləyir
   box.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || !finePointer.matches || box.classList.contains('drag')) return;
