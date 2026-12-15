@@ -1,0 +1,44 @@
+/* 3D səhnənin içindəki 07 · Azimandi Team bölməsi (komanda.js).
+   Səhnədən sonrakı bölmələr (Nəticələr, Rəylər, Sınaq, son) sonra.css-dədir. Palitra: krem / qrafit / qızılı (70–80 / 10–20 / 5–10). */
+
+/* ── 07 · Azimandi Team (səhnənin .stage-i içində, komanda.js) ── */
+.tm { position: absolute; inset: 0; z-index: 3; visibility: hidden; pointer-events: none; overflow: hidden; }   /* səhnə yazılarının (.copy z 2) üstündə */
+.tm-fade { position: absolute; inset: 0; opacity: 0; background: radial-gradient(120% 70% at 50% 42%, #f8f4ec 0%, var(--cream) 58%, #e6dcc9 100%); }
+.tm-head { position: absolute; left: 24px; right: 24px; top: calc(6vh + env(safe-area-inset-top)); text-align: center; }
+.tm-head small { display: inline-flex; align-items: center; gap: 10px; color: var(--gold-deep); font: 500 11px/1 Onest, sans-serif; letter-spacing: .3em; text-transform: uppercase; }
+.tm-head small::before, .tm-head small::after { content: ""; width: 18px; height: 1px; background: var(--gold-deep); }
+.tm-head h2 { margin-top: 14px; font: 600 clamp(42px, 12.5vw, 92px)/.92 Onest, sans-serif; letter-spacing: -.045em; }
+.tm-head h2 .w { display: inline-block; }
+.tm.live .tm-head h2 .w { will-change: opacity, transform, filter; }   /* will-change yalnız Team kadrdadırsa (M12) */
+.tm-head h2 .w:last-child { color: var(--gold-deep); }
+.tm-head p { margin: 14px auto 0; max-width: 30ch; color: var(--ink-soft); font: 400 15.5px/1.5 Onest, sans-serif; }
+.tm-row { position: absolute; inset: 0; }
+.tm-card, .tm-fly, .tm-ring { position: absolute; left: 0; top: 0; }
+.tm.live :is(.tm-card, .tm-fly, .tm-ring, .tm-dip) { will-change: transform; }
+.tm-card { border-radius: 7.5% / 5.6%; overflow: hidden; background: #d9cfbd;
+  box-shadow: 0 22px 40px -22px rgba(70, 52, 20, .55), 0 0 0 1px rgba(156, 124, 20, .16); }
+.tm-card img, .tm-fly .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tm-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(22, 20, 15, .62) 0%, transparent 45%); }
+.tm-tag { position: absolute; top: 9px; right: 9px; z-index: 1; padding: 4px 8px; border-radius: 99px; color: #fff; font: 600 9px/1 Onest, sans-serif;
+  letter-spacing: .22em; background: rgba(22, 20, 15, .4); border: 1px solid rgba(255, 255, 255, .25); backdrop-filter: blur(6px); }
+.is-new .tm-tag, .tm-fly .tm-tag { background: var(--gold); color: var(--ink); border-color: transparent; }
+.tm-name { position: absolute; left: 12px; bottom: 11px; z-index: 1; color: #fff; font: 500 10.5px/1 Onest, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+.is-new .tm-name { color: #f3dc8a; }
+.tm-fly { display: none; z-index: 3; background: #fffdf9; box-shadow: 0 34px 60px -24px rgba(70, 52, 20, .6); }
+.tm-fly .ph { position: absolute; overflow: hidden; }
+.tm-fly .lb { position: absolute; left: 4%; bottom: 3.6%; display: flex; align-items: center; gap: .6em; color: var(--gold-deep); font-weight: 500; letter-spacing: .18em; white-space: nowrap; }
+.tm-fly .lb i { width: .45em; height: .45em; border-radius: 50%; background: var(--gold); }
+.tm-ring { z-index: 2; opacity: 0; border-radius: 7.5% / 5.6%; border: 2px solid var(--gold); box-shadow: 0 0 46px rgba(212, 175, 55, .65), inset 0 0 30px rgba(212, 175, 55, .3); }
+.tm-note { position: absolute; left: 0; right: 0; top: 0; opacity: 0; text-align: center; }
+.tm-note span { display: inline-block; margin: 0 4px; padding: 6px 12px; border-radius: 99px; color: var(--gold-deep); font: 600 13px/1 Onest, sans-serif;
+  background: rgba(212, 175, 55, .13); border: 1px solid rgba(156, 124, 20, .35); }
+.tm-note p { margin-top: 10px; color: var(--ink-soft); font: 400 15px/1.4 Onest, sans-serif; }
+/* Mesajın altında: nəticələr davam edir (1×40px qızılı xətt, üstündən nöqtə enir) — L8 */
+.tm-cue { position: relative; display: block; width: 1px; height: 40px; margin: 16px auto 0; background: linear-gradient(rgba(156, 124, 20, 0), rgba(156, 124, 20, .6)); }
+.tm-cue::after { content: ""; position: absolute; left: -2.5px; top: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--gold);
+  box-shadow: 0 0 10px rgba(212, 175, 55, .85); animation: tm-cue 2.4s cubic-bezier(.6, 0, .4, 1) infinite; }
+@keyframes tm-cue { 0% { transform: translateY(0); opacity: 0; } 20%, 75% { opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
+/* Son ~10%: kadr aşağıdan yuxarı mürəkkəbə (#16140F) batır → növbəti bölmənin qara qapıları ilə tikişsiz */
+.tm-dip { position: absolute; left: 0; right: 0; top: 0; z-index: 5; height: 170%; visibility: hidden;   /* keçid 0.6H, altı ekrandan 0.1H artıq */
+  background: linear-gradient(to bottom, rgba(22, 20, 15, 0) 0%, #16140f 35.3%, #16140f 100%); }
+@media (prefers-reduced-motion: reduce) { .tm-cue::after { animation: none; opacity: 1; transform: translateY(17px); } }

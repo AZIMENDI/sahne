@@ -1,0 +1,50 @@
+/* "Səni məqsədə necə çatdırırıq?" — dönüşüm bölməsi (hero90 prototipindən).
+   Kök bədən çatlayır, qızılı buluda dönür, buluddan bodybuilder yığılır; ekranda yalnız başlıq və etiketlər var.
+   Rəqəm vədi yoxdur (gün sayğacı çıxarılıb). Fon kənarda səhnənin səma rəngidir: qalereya və 3D səhnə ilə tikişsiz. */
+.lead.dn { display: block; justify-items: normal; align-content: normal; min-height: 0; height: 420svh; padding: 0; text-align: left; background: var(--scene-sky); }
+.dn-stage { position: sticky; top: 0; height: 100svh; overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 46%, #F6EFE3 0%, #EDE4D5 50%, var(--scene-sky) 100%); }
+/* Keçid pərdəsi (--veil, js): girişdə/çıxışda səhnə qonşuların krem rənginə əriyir */
+/* Pərdə yuxarıdan bərkdir, aşağı kənarı yumşaqdır: girişdə qalxır (3D aşağıdan açılır), çıxışda enir. Tikiş həmişə bərk kremdə qalır. */
+.dn-stage::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;   /* vinyetin üstündə: tikiş tündləşməsin */
+  background: linear-gradient(180deg, var(--scene-sky) calc(var(--veil, 1) * 100%), rgba(231, 220, 202, 0) calc(var(--veil, 1) * 100% + 14%)); }
+.dn-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: calc(1 - var(--veil, 1));
+  background: radial-gradient(85% 60% at 50% 48%, rgba(120, 96, 50, 0) 55%, rgba(120, 96, 50, .16) 100%); }
+#dnGl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#dnLeads { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+#dnLeads line { stroke: rgba(156, 124, 20, .7); stroke-width: 1; }
+#dnLeads circle { fill: #D4AF37; }
+
+.dn-top { position: absolute; z-index: 2; top: calc(max(22px, env(safe-area-inset-top)) + 46px); left: 0; right: 0; padding: 0 22px; text-align: center; pointer-events: none; }
+.dn .dn-top h2 { margin: 14px auto 0; max-width: 12ch; font: 600 clamp(32px, 9vw, 66px)/.98 Onest, sans-serif; letter-spacing: -.045em; text-wrap: balance; }
+.dn-top h2 em { font-style: normal; color: var(--gold-deep); }
+
+/* Parçalara bağlı etiketlər: kök bədən dağılanda yanında çıxır */
+.dn-tag { position: absolute; z-index: 2; left: 0; top: 0; font: 600 10.5px/1 Onest, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--ink);
+  padding: 6px 2px; text-shadow: 0 0 10px rgba(246, 239, 227, .95), 0 0 3px rgba(246, 239, 227, .9); opacity: 0; white-space: nowrap; pointer-events: none; }
+.dn-tag::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 1px; background: var(--gold); vertical-align: 1px; }
+
+/* Sağ cizgi relsi (onun nümunəsi): nazik cizgilər həmişə görünür, aktiv olan uzundur; ad yalnız toxunanda/siçan üstündə (.show) */
+.dn-rail { position: absolute; z-index: 3; right: 4px; top: 50%; height: min(46vh, 340px); width: 52px; transform: translateY(-50%);
+  opacity: calc(1 - var(--veil, 1)); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.dn-rail::before { content: ""; position: absolute; inset: -14px 0; }   /* toxunma sahəsi uclarda da */
+.dn-rail i { position: absolute; right: 12px; width: 10px; height: 1px; border-radius: 1px; background: rgba(22, 20, 15, .34); pointer-events: none;
+  transition: width .45s cubic-bezier(.16, 1, .3, 1), background-color .35s ease; }
+.dn-rail i.on { width: 24px; height: 1.5px; margin-top: -.25px; background: rgba(22, 20, 15, .88); }
+@media (hover: hover) { .dn-rail:hover i:not(.on) { background: rgba(22, 20, 15, .5); } }
+.dn-rail-l { position: absolute; right: 46px; transform: translate(6px, -50%); font: 600 11.5px/1 Onest, sans-serif; letter-spacing: .01em; color: var(--ink);
+  white-space: nowrap; text-shadow: 0 0 10px rgba(246, 239, 227, .95), 0 0 3px rgba(246, 239, 227, .9); pointer-events: none;
+  opacity: 0; transition: opacity .25s ease, transform .35s cubic-bezier(.16, 1, .3, 1), top .35s cubic-bezier(.16, 1, .3, 1); }
+.dn-rail.show .dn-rail-l { opacity: 1; transform: translate(0, -50%); }
+.dn-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (min-width: 900px) {
+  .dn-rail { right: 3vw; }
+  /* masaüstü: başlıq sol-aşağıda, personajın üstünə düşməsin */
+  .dn-top { top: auto; bottom: 12vh; left: 6vw; right: auto; width: min(34vw, 460px); padding: 0; text-align: left; }
+  .dn .dn-top h2 { margin-left: 0; font-size: clamp(40px, 3.8vw, 60px); }
+}
+
+/* Nəticələr və Rəylər: irəliləmə xətti və nöqtələr gizli (Vüqar: "irəliləmə xətti də olmasın") */
+.res-prog .bar, .rey-foot .dots { display: none; }
+@media (prefers-reduced-motion: reduce) { .dn-rail, .dn-rail i, .dn-rail-l { transition: none; } }

@@ -1,0 +1,291 @@
+// Lando prototipindən (CLAUDE/lando-giris) köçürülmüş hissələrin hərəkəti: açılış, yuxarı zolaq, hero → kart + imza, son bölmə.
+// index.html-də img/lando/imza2.js-dən sonra defer ilə yüklənir (window.IMZA2 imza xətləridir).
+// Dövrlər yalnız bölmə ekrandaykən işləyir: 3D səhnə ilə GPU-nu bölüşməsinlər.
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (id) => document.getElementById(id);
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  const range = (p, a, b) => clamp01((p - a) / (b - a));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const NS = 'http://www.w3.org/2000/svg';
+  const IMG = 'img/lando/';
+
+  // Bölmə görünəndə rAF dövrü işləyir, çıxanda son kadrı çəkib dayanır
+  function whileSeen(el, tick) {
+    let raf = 0, on = false;
+    const loop = () => { tick(); raf = requestAnimationFrame(loop); };
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting && !on) { on = true; loop(); }
+      else if (!e.isIntersecting && on) { on = false; cancelAnimationFrame(raf); tick(true); }
+    }).observe(el);
+    tick(true);
+  }
+
+  /* ── İmza: maska xətləri ardıcıl açılır ── */
+  const SIG = window.IMZA2;
+  function makeSig(svgId, penId, imgId) {
+    if (!SIG) return () => {};
+    $(svgId).setAttribute('viewBox', `0 0 ${SIG.width} ${SIG.height}`);
+    $(imgId).setAttribute('width', SIG.width);
+    $(imgId).setAttribute('height', SIG.height);
+    const strokes = SIG.strokes.map((s) => {
+      const el = document.createElementNS(NS, 'path');
+      el.setAttribute('d', s.d);
+      $(penId).appendChild(el);
+      const len = el.getTotalLength() + 1;
+      el.style.strokeDasharray = `${len} ${len}`;
+      el.style.strokeDashoffset = `${len}`;
+      return { el, len };
+    });
+    const total = strokes.reduce((a, s) => a + s.len, 0);
+    const GAP = total * 0.004;
+    const span = total + GAP * (strokes.length - 1);
+    let last = -1;
+    return (t) => {
+      if (Math.abs(t - last) < 0.0005) return;
+      last = t;
+      let left = t * span;
+      for (const s of strokes) {
+        const shown = Math.max(0, Math.min(s.len, left));
+        s.el.style.strokeDashoffset = `${s.len - shown}`;
+        s.el.style.visibility = shown > 0 ? 'visible' : 'hidden';
+        left -= s.len + GAP;
+      }
+    };
+  }
+
+  /* ── Topoqrafik xətlər: 3 "təpə" ətrafında qeyri-bərabər qapalı əyrilər ── */
+  function topo(svgT, stroke, op) {
+    const w = 1000, h = 1600;
+    svgT.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svgT.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    const hills = [[180, 420, 7], [820, 980, 8], [380, 1420, 6]];
+    let d = '';
+    hills.forEach(([cx, cy, n], hi) => {
+      for (let k = 1; k <= n; k++) {
+        const r = 46 * k + 14 * k * k * 0.35;
+        const pts = [];
+        for (let a = 0; a <= 64; a++) {
+          const t = (a / 64) * Math.PI * 2;
+          const wob = 1 + 0.16 * Math.sin(3 * t + hi + k * 0.6) + 0.09 * Math.sin(5 * t + hi * 2.1) + 0.05 * Math.sin(7 * t + k);
+          pts.push([cx + Math.cos(t) * r * 1.25 * wob, cy + Math.sin(t) * r * wob]);
+        }
+        d += 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L') + 'Z ';
+      }
+    });
+    svgT.innerHTML = `<path d="${d}" fill="none" stroke="${stroke}" stroke-opacity="${op}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
+  }
+
+  /* ── Hero: tam ekran Vüqar → ortada kart, "Vüqardan mesaj", axan yazı, imza; sonda səhnə rənginə keçid ── */
+  function hero() {
+    const stage = $('lgStage');
+    if (!stage) return;
+    const sticky = stage.querySelector('.lg-sticky'), frame = $('lgFrame'), head = $('lgHead'), hint = $('lgHint');
+    const msg = $('lgMsg'), marquee = $('lgMarquee'), sig = $('lgSig'), topoBg = stage.querySelector('.lg-topo');
+    topo($('lgTopoHero'), '#1a1a14', 0.13);
+    const PHRASES = ['Hər kəs məşq etdirə bilər.', 'Amma hər kəs mentor ola bilməz.'];
+    marquee.innerHTML = Array.from({ length: 6 }, (_, i) => `<span class="${i % 2 ? 'f' : 'o'}">${PHRASES[i % 2]}&nbsp;·&nbsp;</span>`).join('');
+    const drawTo = makeSig('lgSig', 'lgPen', 'lgSigImg');
+
+    // Kart: telefonda prototipdəki kimi (en 64%, hündürlük 44%); masaüstündə şaquli 4:5 kart
+    let W, H, card, font;
+    function layout() {
+      W = innerWidth; H = sticky.clientHeight || innerHeight;   // 100svh qutusu: telefonda ünvan zolağı yığılanda innerHeight dəyişir
+      const desk = W >= 900 && W > H;
+      const ch = desk ? H * 0.56 : H * 0.44;
+      const cw = desk ? Math.min(ch * 0.8, W * 0.5) : W * 0.64;
+      const cy = H * 0.5;
+      card = { cw, ch, cy, k: Math.max(cw / W, ch / H) };
+      font = desk ? Math.min(W * 0.115, H * 0.12) : W * 0.115;
+      msg.style.top = `${cy - ch / 2 - 64}px`;
+      marquee.style.top = `${cy + ch / 2 + 26}px`;
+      marquee.style.fontSize = `${Math.round(font)}px`;
+      sig.style.top = `${cy + ch * 0.06}px`;
+      sig.style.width = `${cw * 1.75}px`;
+    }
+    layout();
+    new ResizeObserver(layout).observe(sticky);
+
+    const T = { shrink: [0.02, 0.3], msg: [0.24, 0.34], draw: [0.32, 0.8], out: [0.86, 0.99] };
+    const progress = () => { const r = stage.getBoundingClientRect(); return clamp01(-r.top / (stage.offsetHeight - innerHeight)); };
+    function render(p) {
+      const s = easeInOut(range(p, ...T.shrink));
+      const o = easeInOut(range(p, ...T.out));
+      const k = lerp(1, card.k, s) * (1 - 0.05 * o);
+      const insetY = ((H - card.ch / card.k) / 2) * s;
+      const insetX = Math.max(0, (W - card.cw / card.k) / 2) * s;
+      frame.style.transform = `translate3d(0, ${(card.cy - H / 2) * s}px, 0) scale(${k})`;
+      frame.style.clipPath = `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px round ${lerp(0, 10, s) / k}px)`;
+      frame.style.filter = `grayscale(${s * 0.92}) brightness(${lerp(1, 0.86, s)})`;
+      frame.style.opacity = String(1 - o);
+      head.style.opacity = String(1 - range(p, 0.1, 0.18));
+      hint.style.opacity = String(1 - range(p, 0, 0.04));
+      const m = easeInOut(range(p, ...T.msg)) * (1 - o);
+      msg.style.opacity = String(m);
+      msg.style.transform = `translateY(${lerp(14, 0, m)}px)`;
+      marquee.style.opacity = String(m);
+      marquee.style.transform = `translate3d(${W * 0.05 - Math.max(0, p - 0.26) * font * 40}px, 0, 0)`;
+      drawTo(easeInOut(range(p, ...T.draw)));
+      sig.style.opacity = String(1 - o);
+      topoBg.style.opacity = String(0.08 * (1 - o));
+      const tone = s > 0.5 ? 'dark' : 'light';   // sonda fon tünd qalır: altında tünd "hekayə" bölməsi davam edir
+      if (stage.dataset.tone !== tone) { stage.dataset.tone = tone; dispatchEvent(new Event('lg-tone')); }   // zolaq rəngini dərhal yeniləsin
+    }
+    let shown = progress();
+    whileSeen(stage, (snap) => {
+      const target = progress();
+      shown = snap || reduce ? target : shown + (target - shown) * 0.085;
+      if (Math.abs(target - shown) < 0.0004) shown = target;
+      render(shown);
+    });
+  }
+
+  /* ── Hekayə: "Hər kəsin potensialı var" yazısı + tələbə/komanda/Vüqar qalereyası + sitatlar ── */
+  // Sözləri bir-bir açmaq üçün span-lara bölür (em kimi elementlər bütöv qalır)
+  function words(node, step) {
+    let k = 0;
+    [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part.trim()) { frag.appendChild(document.createTextNode(part)); return; }
+          const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = part;
+          sp.style.transitionDelay = `${k++ * step}ms`; frag.appendChild(sp);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1) { n.classList.add('w'); n.style.transitionDelay = `${k++ * step}ms`; }
+    });
+  }
+  function story() {
+    const box = $('lgStory');
+    if (!box) return;
+    const once = (el, thr) => new IntersectionObserver(([e], io) => { if (e.isIntersecting) { el.classList.add('in'); io.disconnect(); } }, { threshold: thr }).observe(el);
+    const stmt = $('lgStmt');
+    words(stmt, 55); once(stmt.parentElement, 0.35);
+    box.querySelectorAll('.lg-quote').forEach((q) => { words(q.querySelector('p'), 45); once(q, 0.6); });
+    // Videolar yalnız ekrandaykən yüklənir və oynayır
+    const vio = new IntersectionObserver((es) => es.forEach((e) => {
+      const v = e.target;
+      if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+    }), { rootMargin: '200px 0px' });
+    const cards = [...box.querySelectorAll('.lg-card')].map((el) => ({ el, m: el.querySelector('video, img'), speed: +el.dataset.speed || 0.1, ty: 0 }));
+    cards.forEach((c) => { if (c.m.tagName === 'VIDEO') vio.observe(c.m); });
+    // Dərinlik: kartlar fərqli sürətlə üzür, ekranın ortasına gələndə rənglənir
+    const gal = $('lgGallery');
+    whileSeen(gal, (snap) => {
+      const H = innerHeight, mid = H / 2;
+      for (const c of cards) {
+        const r = c.el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > H + 200) continue;
+        const off = (r.top + r.height / 2 - mid) / H;
+        const target = reduce ? 0 : -off * c.speed * H * (innerWidth >= 900 ? 0.3 : 1);   // masaüstündə kartlar yan-yanadır: az üzsünlər ki, üst-üstə düşməsinlər
+        c.ty = snap ? target : c.ty + (target - c.ty) * 0.12;
+        c.el.style.transform = `translate3d(0, ${c.ty.toFixed(1)}px, 0)`;
+        const col = clamp01(1 - Math.abs(off) * 1.6);
+        c.m.style.filter = `grayscale(${(1 - col).toFixed(2)}) brightness(${(0.78 + col * 0.22).toFixed(2)})`;
+      }
+    });
+  }
+
+  /* ── Son bölmə: kəsikli kart, söz zolağı, imza scroll ilə yazılır, fiqur paralaks ── */
+  function end() {
+    const endEl = $('lgEnd');
+    if (!endEl) return;
+    const endCard = $('lgEndCard'), endMotto = $('lgEndMotto'), endFig = $('lgEndFig'), figBox = endFig.parentElement;
+    topo($('lgEndTopo'), '#e8c96a', 0.1);
+    const WORDS = ['MƏŞQ PLANI', 'QİDALANMA', 'BƏRPA', 'NƏZARƏT', 'ONLAYN FƏRDİ MƏŞQ', 'AZIMANDI TEAM'];
+    $('lgEndStrip').innerHTML = [...WORDS, ...WORDS].map((w) => `<span>${w}</span>`).join('');
+    // Lando kartı: yuxarıda ortada çıxıntı, aşağıda ortada daha enli çıxıntı; keçidlər S-əyrisi ilə
+    function notchPath(w, h) {
+      const t = 11, r = 14, f = 15, cx = w / 2, hb = h - t;
+      const a = cx - Math.min(w * 0.22, 150), b = cx + Math.min(w * 0.22, 150), c = cx - Math.min(w * 0.34, 230), d = cx + Math.min(w * 0.34, 230);
+      return `M0 ${t + r} Q0 ${t} ${r} ${t} L${a - f} ${t} C${a} ${t} ${a} 0 ${a + f} 0 L${b - f} 0 C${b} 0 ${b} ${t} ${b + f} ${t} `
+        + `L${w - r} ${t} Q${w} ${t} ${w} ${t + r} L${w} ${hb - r} Q${w} ${hb} ${w - r} ${hb} L${d + f} ${hb} C${d} ${hb} ${d} ${h} ${d - f} ${h} `
+        + `L${c + f} ${h} C${c} ${h} ${c} ${hb} ${c - f} ${hb} L${r} ${hb} Q0 ${hb} 0 ${hb - r} Z`;
+    }
+    new ResizeObserver(() => { endCard.style.clipPath = `path('${notchPath(endCard.offsetWidth, endCard.offsetHeight)}')`; }).observe(endCard);
+    new IntersectionObserver(([e], io) => { if (e.isIntersecting) { endEl.classList.add('in'); io.disconnect(); } }, { threshold: 0.4 }).observe(endMotto);
+    const endDraw = makeSig('lgEndSig', 'lgPen2', 'lgEndSigImg');
+    let drawn = 0, figY = 0;
+    whileSeen(endEl, (snap) => {
+      const r = endMotto.getBoundingClientRect();
+      const target = clamp01((innerHeight * 0.88 - r.top) / (innerHeight * 0.45));   // deviz ekrana girəndə imza yazılır
+      drawn = snap || reduce ? target : drawn + (target - drawn) * 0.09;
+      endDraw(easeInOut(drawn));
+      const fr = endCard.getBoundingClientRect();
+      const off = clamp01((innerHeight - fr.top) / (innerHeight + fr.height));          // 0 → 1 kart ekrandan keçdikcə
+      const ty = (1 - off) * figBox.offsetHeight * 0.115;
+      figY = snap || reduce ? ty : figY + (ty - figY) * 0.12;
+      endFig.style.transform = `translate3d(-50%, ${figY.toFixed(1)}px, 0)`;
+    });
+  }
+
+  /* ── Yuxarı zolaq: aşağı → gizlən, yuxarı → şüşə fonla qayıt; tünd bölmənin üstündə tünd şüşə ── */
+  function bar() {
+    const el = $('lgBar');
+    if (!el) return;
+    const toned = [...document.querySelectorAll('[data-tone]')];
+    let lastY = scrollY, queued = false;
+    const update = () => {
+      queued = false;
+      const y = scrollY, dy = y - lastY;
+      if (Math.abs(dy) > 4) { el.classList.toggle('hide', dy > 0 && y > innerHeight * 0.4); lastY = y; }
+      el.classList.toggle('float', y > innerHeight * 0.6);
+      const under = toned.find((s) => { const r = s.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; });
+      el.classList.toggle('dark', !!under && under.dataset.tone === 'dark');
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('lg-tone', queue);
+    update();
+  }
+
+  /* ── Açılış keçidi: qızılı → V → pəncərə ── */
+  function intro() {
+    const box = $('lgIntro');
+    if (!box) return;
+    const svg = $('lgIntroSvg'), holeG = $('lgHoleG'), holeV = $('lgHoleV'), inkG = $('lgInkG'), inkV = $('lgInkV');
+    const start = () => document.body.classList.add('lg-loaded');
+    const vPath = (cx, cy, w) => {
+      const h = w * 0.82, x0 = cx - w / 2, y0 = cy - h / 2;
+      const P = [[0, 0], [0.29, 0], [0.5, 0.6], [0.71, 0], [1, 0], [0.56, 1], [0.44, 1]];
+      return 'M' + P.map(([x, y]) => `${(x0 + x * w).toFixed(1)} ${(y0 + y * h).toFixed(1)}`).join(' L') + ' Z';
+    };
+    function run() {
+      if (reduce || scrollY > innerHeight) { box.classList.add('done'); start(); return; }   // səhifə ortadan açılıbsa keçidi göstərmə
+      const W = innerWidth, H = innerHeight;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      for (const id of ['lgHoleRect', 'lgGoldRect']) { $(id).setAttribute('width', W); $(id).setAttribute('height', H); }
+      const cx = W / 2, cy = H * 0.47, w = Math.min(W, H) * 0.3;
+      holeV.setAttribute('d', vPath(cx, cy, w));
+      inkV.setAttribute('d', vPath(cx, cy, w));
+      holeG.style.transformOrigin = inkG.style.transformOrigin = `${cx}px ${cy + w * 0.82 * 0.38}px`;
+      const len = inkV.getTotalLength();
+      inkV.style.strokeDasharray = `${len} ${len}`;
+      inkV.style.strokeDashoffset = `${len}`;
+      setTimeout(() => box.classList.add('gold'), 150);
+      inkV.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 700, delay: 450, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' });
+      inkV.animate([{ fillOpacity: 0 }, { fillOpacity: 1 }], { duration: 300, delay: 1000, easing: 'ease-out', fill: 'forwards' });
+      inkG.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: 900, delay: 450, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
+      setTimeout(() => {
+        inkV.style.opacity = '0';
+        holeV.setAttribute('opacity', '1');
+        start();
+        const anim = holeG.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.6)', offset: 0.3 }, { transform: 'scale(42)' }],
+          { duration: 1100, delay: 250, easing: 'cubic-bezier(.75,0,.2,1)', fill: 'forwards' });
+        anim.onfinish = () => box.classList.add('done');
+      }, 1450);
+    }
+    // Hero şəkli yüklənəndən sonra açılır (pəncərədən boş səhnə görünməsin); 4 san-dən çox gözləmir
+    let fired = false;
+    const go = () => { if (!fired) { fired = true; run(); } };
+    const im = new Image(); im.onload = im.onerror = go; im.src = `${IMG}vuqar_gold_cutout.webp`;
+    setTimeout(go, 4000);
+  }
+
+  window.lgTopo = topo;              // kalkulyator kartı da eyni xətləri işlədir (js/hesab.js)
+  // Açılış birinci işə düşür: başqa hissədə xəta olsa da qara pərdə açılsın
+  intro();
+  for (const part of [hero, story, end, bar]) { try { part(); } catch (e) { console.error('lando:', part.name, e); } }
+})();

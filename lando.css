@@ -1,0 +1,186 @@
+/* Lando prototipindən (CLAUDE/lando-giris) köçürülmüş hissələr: açılış (V pəncərə), yuxarı zolaq, hero → kart + "Vüqardan mesaj" + imza,
+   son bölmə (kəsikli tünd kart, deviz, qollarını çırmalayan Vüqar). Hamısı "lg-" ilə adlanır, saytın qalan hissəsi ilə toqquşmasın.
+   Telefon ölçüləri təsdiqlənmiş prototipdəki kimidir; masaüstü üçün ayrıca qaydalar aşağıdadır. */
+
+:root { --lg-bg: #11110f; --lg-paper: #f2f1ec; --lg-ink: #f5f2ea; --lg-gold: #e8c96a; --lg-gold-deep: #d4af37; --lg-sky: #E7DCCA; }
+
+/* ── Yuxarı zolaq: aşağı sürüşəndə gizlənir, yuxarı qalxanda şüşə fonla qayıdır ── */
+.lg-bar { position: fixed; inset: 0 0 auto 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px; padding-top: max(16px, env(safe-area-inset-top)); transition: transform .5s var(--ease, cubic-bezier(.2,.7,.2,1)), background-color .4s ease, box-shadow .4s ease; }
+.lg-bar.hide { transform: translateY(-110%); }
+.lg-bar.float { background: rgba(241, 236, 227, .62); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: inset 0 -1px 0 rgba(22, 20, 15, .07); }
+.lg-bar.float.dark { background: rgba(17, 17, 15, .5); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .07); }
+.lg-brand { font: 800 13px/1 Archivo, sans-serif; letter-spacing: .14em; color: var(--lg-gold-deep); text-decoration: none; }
+.lg-bar.float:not(.dark) .lg-brand { color: #9C7C14; }
+.lg-cta { font: 600 11.5px/1 Onest, sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 11px 15px; border-radius: 999px;
+  background: var(--lg-gold-deep); color: #0b0b0b; text-decoration: none; transition: transform .25s ease, box-shadow .25s ease; }
+.lg-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -10px rgba(156, 124, 20, .8); }
+.lg-cta:active { transform: scale(.98); }
+
+/* ── Açılış keçidi: qara → qızılı → V → pəncərə ── */
+/* Pərdə yalnız JS işləyəndə görünür; JS ilişsə belə 9 san sonra özü açılır */
+.lg-intro { display: none; }
+.js .lg-intro { display: block; position: fixed; inset: 0; z-index: 50; pointer-events: none; animation: lg-bail 0s linear 9s forwards; }
+@keyframes lg-bail { to { visibility: hidden; } }
+html:not(.js) .lg-fig, html:not(.js) .lg-head { opacity: 1 !important; }
+.lg-intro svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lg-intro .black { position: absolute; inset: 0; background: #0b0b0a; transition: opacity .35s ease; }
+.lg-intro.gold .black { opacity: 0; }
+#lgHoleG, #lgInkG { transform-box: view-box; }
+.js .lg-intro.done { display: none; }
+
+/* ── Hero səhnəsi: 440vh scroll, içində yapışan ekran ── */
+.lg-stage { position: relative; height: 440vh; height: 440svh; }
+.lg-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--lg-bg); }
+.lg-topo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .08; }
+.lg-frame { position: absolute; inset: 0; transform-origin: 50% 50%; background: var(--lg-paper); overflow: hidden; will-change: transform, clip-path, filter; }
+.lg-topo-hero { position: absolute; inset: -8%; width: 116%; height: 116%; }
+.lg-mist { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(20, 20, 15, .09), rgba(20, 20, 15, 0)); filter: blur(6px); }
+.lg-mist.a { width: 70vw; height: 46vw; left: -24vw; top: 34svh; animation: lg-drift 16s ease-in-out infinite alternate; }
+.lg-mist.b { width: 54vw; height: 38vw; right: -20vw; top: 12svh; animation: lg-drift 21s ease-in-out -7s infinite alternate-reverse; }
+@keyframes lg-drift { from { transform: translate(0, 0) rotate(-6deg) scale(1); } to { transform: translate(9vw, -5svh) rotate(8deg) scale(1.12); } }
+.lg-fig { position: absolute; left: 50%; bottom: 0; height: 80svh; width: auto; aspect-ratio: 1086 / 1448; overflow: visible;
+  transform: translate(-50%, 3%) scale(1.05); opacity: 0; transition: transform 1.6s cubic-bezier(.16,1,.3,1), opacity 1.1s ease;
+  filter: drop-shadow(0 26px 40px rgba(0, 0, 0, .18)); }
+.lg-loaded .lg-fig { transform: translate(-50%, 0) scale(1); opacity: 1; }
+.lg-head { position: absolute; z-index: 2; top: 66px; left: 0; right: 0; text-align: center; color: #141414; pointer-events: none;
+  opacity: 0; transform: translateY(10px); transition: opacity .9s ease .5s, transform .9s cubic-bezier(.16,1,.3,1) .5s; }
+.lg-loaded .lg-head { opacity: 1; transform: none; }
+.lg-head svg { display: block; margin: 0 auto; }
+/* "AZIMANDI" böyük hərflə yazılıb və lang="en": az dilində CSS uppercase onu "AZİMANDİ" edərdi */
+.lg-name { margin: 10px 0 6px; font-size: 27px; line-height: 1; letter-spacing: -.01em; font-weight: 400; }
+.lg-name i { font-family: 'Playfair Display', serif; font-style: normal; font-weight: 400; text-transform: uppercase; }
+.lg-name b { font-family: Archivo, sans-serif; font-weight: 800; letter-spacing: -.03em; }
+.lg-head small { font: 600 9.5px/1 Onest, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #6b6a62; }
+.lg-msg { position: absolute; left: 0; right: 0; text-align: center; opacity: 0; color: var(--lg-ink); }
+.lg-msg svg { display: block; margin: 0 auto 10px; }
+.lg-msg b { font: 700 11px/1 Onest, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+.lg-marquee { position: absolute; left: 0; white-space: nowrap; text-transform: uppercase; line-height: 1; opacity: 0; will-change: transform; }
+.lg-marquee .o { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--lg-gold); letter-spacing: -.01em; }
+.lg-marquee .f { font-family: Archivo, sans-serif; font-weight: 800; color: #ece7d8; letter-spacing: -.02em; }
+.lg-sig { position: absolute; left: 50%; transform: translate(-50%, -50%); overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(232, 201, 106, .45)) drop-shadow(0 8px 20px rgba(0, 0, 0, .55)); }
+.lg-hint { position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; font: 600 10.5px/1 Onest, sans-serif; letter-spacing: .24em;
+  text-transform: uppercase; color: #77766d; pointer-events: none; }
+.lg-hint::after { content: ''; display: block; width: 1px; height: 30px; margin: 10px auto 0; background: linear-gradient(var(--lg-gold-deep), transparent);
+  animation: lg-drip 1.6s ease-in-out infinite; transform-origin: top; }
+@keyframes lg-drip { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
+
+@media (min-width: 900px) {
+  .lg-bar { padding: 22px 4vw; }
+  .lg-brand { font-size: 15px; }
+  .lg-cta { font-size: 12.5px; padding: 13px 20px; }
+  .lg-head { top: 92px; }
+  .lg-name { font-size: clamp(30px, 2.7vw, 46px); }
+  .lg-head small { font-size: 11px; }
+  .lg-fig { height: 76svh; }
+  .lg-msg b { font-size: 12px; }
+}
+
+/* ── Hekayə (Lando prototipindən): tünd fonda bəyanat, səpələnmiş kartlar (tələbə videoları, komanda, Vüqar), imzalı sitatlar.
+   Sonda fon 3D səhnənin səma rənginə keçir. ── */
+.lg-story { position: relative; background: var(--lg-bg); color: var(--lg-ink); overflow-x: clip;
+  padding-bottom: 26vh; }
+.lg-story::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26vh; pointer-events: none;
+  background: linear-gradient(180deg, var(--lg-bg) 0%, #2c2925 18%, #6f685d 42%, #b3a997 66%, #d9cebb 84%, #e4d9c7 94%, var(--lg-sky) 100%); }   /* sonu yumşaq: kremə "dirsəksiz" çatır */
+.lg-stmt { padding: 22vh 18px 16vh; text-align: center; }
+.lg-crest { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 30px; }
+.lg-crest b { font: 700 10.5px/1 Archivo, sans-serif; letter-spacing: .18em; color: var(--lg-ink); }
+.lg-stmt h2 { margin: 0 auto; max-width: 15em; font: 700 clamp(30px, 9.7vw, 76px)/.9 Archivo, sans-serif; text-transform: uppercase; letter-spacing: -.018em; color: #e7e3d6; text-wrap: balance; }
+.lg-stmt h2 em { font-family: 'Playfair Display', serif; font-style: normal; color: var(--lg-gold); letter-spacing: -.01em; }
+.lg-story .w { display: inline-block; opacity: 0; transform: translateY(.35em); filter: blur(4px);
+  transition: opacity .9s cubic-bezier(.32, .72, 0, 1), transform 1.1s cubic-bezier(.16, 1, .3, 1), filter .9s ease; }
+.lg-stmt.in .w, .lg-quote.in .w { opacity: 1; transform: none; filter: none; }
+
+.lg-gallery { position: relative; max-width: 1180px; margin: 0 auto; padding: 4vh 0 4vh; }
+.lg-card { position: relative; width: var(--w); margin: 0 0 13vh; will-change: transform; }
+.lg-card.l { margin-left: 16px; }
+.lg-card.r { margin-left: auto; margin-right: 16px; }
+.lg-card .cap { font: 700 10px/1 Archivo, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #cfcab9; margin: 0 0 9px; }
+.lg-card .cap b { color: var(--lg-gold); font-weight: 700; }
+.lg-card video, .lg-card img { display: block; width: 100%; aspect-ratio: var(--ar); object-fit: cover; border-radius: 4px; background: #1b1b18; }
+.lg-quote { margin: 0 22px 14vh; max-width: 330px; }
+.lg-quote.r { margin-left: auto; }
+.lg-quote p { margin: 0; font: 500 21px/1.16 'Playfair Display', serif; letter-spacing: -.005em; color: #ece7d8; }
+.lg-quote p em { font-style: normal; color: var(--lg-gold); }
+.lg-quote img { display: block; width: 118px; margin-top: 16px; clip-path: inset(0 100% 0 0); transition: clip-path 1.6s cubic-bezier(.65, 0, .35, 1) .55s;
+  filter: drop-shadow(0 0 6px rgba(232, 201, 106, .35)); }
+.lg-quote.in img { clip-path: inset(0); }
+@media (min-width: 900px) {
+  /* Masaüstü: 12 sütunlu şəbəkə, sol/sağ kartlar pilləli iki sütun, sitatlar ortada */
+  .lg-gallery { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 3vw; grid-auto-flow: row dense; align-items: start; padding: 2vh 5vw 4vh; }
+  .lg-card { width: auto; margin: 0 0 18vh; }
+  .lg-card.l { grid-column: 1 / span 5; margin-left: 0; }
+  .lg-card.r { grid-column: 8 / span 5; margin-left: 0; margin-right: 0; margin-top: 22vh; }
+  .lg-card[style*="--w:5"].l { grid-column: 2 / span 4; }
+  .lg-card[style*="--w:5"].r { grid-column: 8 / span 4; }
+  .lg-card .cap { font-size: 11px; }
+  .lg-quote { grid-column: 3 / span 7; max-width: 620px; margin: 4vh 0 16vh; }
+  .lg-quote.r { grid-column: 5 / span 7; margin-left: 0; }
+  .lg-quote p { font-size: 34px; }
+  .lg-quote img { width: 150px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-story .w { opacity: 1; transform: none; filter: none; transition: none; }
+  .lg-quote img { clip-path: none; transition: none; }
+}
+
+/* ── Son bölmə: kəsikli tünd kart ── */
+.lg-end { position: relative; padding: 14vh 14px calc(26px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, var(--cream, #F1ECE3) 0, var(--lg-paper) 16vh, var(--lg-paper) 52%, #eedb9c 100%); }
+.lg-end-card { position: relative; background: #1b1a15; color: var(--lg-ink); overflow: hidden; padding: 11px 0 0; }
+.lg-end-topo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lg-end-strip { position: relative; overflow: hidden; padding: 22px 0 6px; }
+.lg-end-strip div { display: flex; width: max-content; animation: lg-run 30s linear infinite; }
+.lg-end-strip span { font: 800 15px/1 Archivo, sans-serif; letter-spacing: .02em; color: rgba(236, 231, 216, .72); padding: 0 16px; white-space: nowrap; }
+.lg-end-strip span:nth-child(even) { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--lg-gold); }
+@keyframes lg-run { to { transform: translateX(-50%); } }
+.lg-end-nav { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 34px 18px 0; text-align: center; }
+.lg-end-nav small { display: block; margin-bottom: 12px; font: 600 9.5px/1 Onest, sans-serif; letter-spacing: .16em; color: #b3ae9e; }
+.lg-end-nav a { display: block; width: fit-content; margin: 0 auto; font: 800 17.5px/1.14 Archivo, sans-serif; letter-spacing: -.01em; color: #f2eee2; text-decoration: none;
+  background: linear-gradient(var(--lg-gold), var(--lg-gold)) 0 100% / 0 1.5px no-repeat; transition: color .25s ease, background-size .35s ease; }
+.lg-end-nav a:hover { color: var(--lg-gold); background-size: 100% 1.5px; }
+.lg-end-nav .shop { grid-column: 1; margin-top: 18px; font-size: 13.5px; color: var(--lg-gold); }
+.lg-end-motto { position: relative; z-index: 1; margin: 17vw 0 0; padding: 0 10px; text-align: center; font: 700 9.2vw/.9 Archivo, sans-serif; letter-spacing: -.02em; color: #f2eee2; }
+.lg-end-motto em { font-family: 'Playfair Display', serif; font-style: normal; font-weight: 700; color: var(--lg-gold); letter-spacing: -.01em; }
+.lg-end-motto .ln { display: block; opacity: 0; transform: translateY(.3em); transition: opacity .9s ease, transform 1.1s cubic-bezier(.16,1,.3,1); }
+.lg-end-motto .ln:nth-child(2) { transition-delay: .12s; }
+.lg-end-motto .ln:nth-child(3) { transition-delay: .24s; }
+.lg-end.in .lg-end-motto .ln { opacity: 1; transform: none; }
+/* imza ölçüsü devizin şriftinə bağlıdır (em): telefonda prototipdəki kimi, masaüstündə özü böyüyür */
+.lg-end-sig { position: absolute; z-index: 3; left: 50%; top: -2.07em; width: 4.35em; transform: translateX(-12%) rotate(-8deg); overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 0 7px rgba(232, 201, 106, .45)) drop-shadow(0 6px 14px rgba(0, 0, 0, .6)); }
+.lg-end-fig { position: relative; z-index: 2; height: 104vw; margin-top: -11vw; overflow: hidden; }
+.lg-end-fig::before { content: ''; position: absolute; left: 50%; top: 4%; width: 115%; height: 92%; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(232, 201, 106, .30), rgba(232, 201, 106, .08) 55%, rgba(232, 201, 106, 0)); }
+.lg-end-fig img { position: absolute; left: 50%; top: 0; height: 111.5%; width: auto; transform: translate3d(-50%, 0, 0); will-change: transform;
+  filter: drop-shadow(0 0 1.5px rgba(232, 201, 106, .55)) drop-shadow(0 0 22px rgba(232, 201, 106, .22)); }
+.lg-end-cta { position: absolute; z-index: 4; left: 50%; bottom: 13px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 9px;
+  padding: 12px 16px; border-radius: 6px; background: var(--lg-gold-deep); color: #0b0b0b; text-decoration: none; white-space: nowrap;
+  font: 700 11px/1 Onest, sans-serif; letter-spacing: .06em; transition: box-shadow .3s ease, transform .3s ease; }
+.lg-end-cta:hover { box-shadow: 0 12px 30px -10px rgba(232, 201, 106, .75); transform: translateX(-50%) translateY(-2px); }
+.lg-end-legal { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 14px; padding: 18px 6px 4px; color: #16140f;
+  font: 700 10.5px/1.3 Onest, sans-serif; }
+.lg-end-legal a { color: inherit; text-decoration: none; letter-spacing: .02em; }
+.lg-end-legal a:hover { text-decoration: underline; }
+.lg-end-legal span { font-weight: 500; font-size: 9.5px; }
+
+@media (min-width: 900px) {
+  .lg-end { padding: 16vh 4vw 30px; }
+  .lg-end-card { max-width: 1240px; margin: 0 auto; }
+  .lg-end-strip span { font-size: 18px; padding: 0 22px; }
+  .lg-end-nav { grid-template-columns: auto auto auto; justify-content: space-between; align-items: start; padding: 48px 64px 0; text-align: left; }
+  .lg-end-nav a { margin: 0; font-size: 22px; }
+  .lg-end-nav .shop { grid-column: auto; margin-top: 0; font-size: 22px; align-self: end; }
+  .lg-end-motto { margin-top: 215px; font-size: clamp(54px, 6.2vw, 94px); }
+  .lg-end-fig { height: clamp(520px, 44vw, 660px); margin-top: -.6em; font-size: clamp(54px, 6.2vw, 94px); }
+  .lg-end-cta { bottom: 22px; padding: 15px 22px; font-size: 12.5px; }
+  .lg-end-legal { padding-top: 22px; font-size: 11.5px; }
+  .lg-end-legal span { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-mist, .lg-hint::after, .lg-end-strip div { animation: none; }
+  .lg-end-motto .ln, .lg-head { transition: opacity .3s ease; transform: none !important; }
+  .lg-fig { transition: opacity .3s ease; transform: translate(-50%, 0) !important; }
+}
