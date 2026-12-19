@@ -48,14 +48,17 @@ export async function buildLaptop(scene, position) {
     .decompose(mount.position, mount.quaternion, mount.scale);
   lid.add(mount);
 
+  // İşıqlar laptopla birlikdə gizlənmir: səhnədə işıq sayı dəyişəndə three.js BÜTÜN materialların shader-ini
+  // yenidən yığır (laptop görünəndə/itəndə 0.2–0.4 san donma). Ona görə həmişə səhnədədirlər, gizlinkən gücü 0-dır.
+  const rig = new THREE.Group();
+  scene.add(rig);
   // Ekranın isti işığı: klaviatura və gövdə ekran yananda işıqlanır
   const glow = new THREE.PointLight(0xffe7b8, 0, 1.6, 1.6);
-  glow.position.set(0, 0.09, 0.07);                         // ekranın qarşısında, klaviaturanın üstündə
-  root.add(glow);
+  const GLOW_AT = new THREE.Vector3(0, 0.09, 0.07);         // ekranın qarşısında, klaviaturanın üstündə (laptopun öz koordinatında)
   // kino-isiq: arxa-yuxarıdan isti kənar işığı — qapağın və gövdənin kənarları parlayır, siluet fondan ayrılır
   const rim = new THREE.PointLight(0xffdca6, 0, 1.4, 1.8);
-  rim.position.set(0.16, 0.22, -0.2);
-  root.add(rim);
+  const RIM_AT = new THREE.Vector3(0.16, 0.22, -0.2);
+  rig.add(glow, rim);
   // döşəmədə yumşaq kölgə: laptop havada olsa da yerlə əlaqəsi hiss olunur (dərinlik)
   const floorSh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), shadowMaterial(0));
   floorSh.rotation.x = -Math.PI / 2;
@@ -68,7 +71,7 @@ export async function buildLaptop(scene, position) {
    */
   function update(open, light, t, intro = 1) {
     root.visible = floorSh.visible = intro > 0;
-    if (!root.visible) return;
+    if (!root.visible) { glow.intensity = rim.intensity = 0; return; }
     floorSh.material.uniforms.opacity.value = 0.2 * intro;
     rim.intensity = 2.2 * intro;
     mixer.setTime(lerp(0.3, OPEN_FRAME, open) / FPS);
@@ -77,6 +80,9 @@ export async function buildLaptop(scene, position) {
     root.rotation.y = Math.sin(t * 0.25) * 0.04;          // yavaş nəfəs: kadr donmur
     root.rotation.x = (1 - intro) * INTRO_TILT;          // gələndə üst qapağı kameraya çevrilib (uzaqdan nazik zolaq görünmür)
     root.position.y = position.y + Math.sin(t * 0.6) * 0.012 - (1 - intro) * 0.4;
+    root.updateMatrix();                                  // root birbaşa səhnədədir: onun matrisi = dünya matrisi
+    glow.position.copy(GLOW_AT).applyMatrix4(root.matrix);
+    rim.position.copy(RIM_AT).applyMatrix4(root.matrix);
   }
 
   return { root, mount, update, w: DISPLAY.w * SCALE, h: DISPLAY.h * SCALE };

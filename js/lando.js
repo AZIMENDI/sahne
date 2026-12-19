@@ -341,7 +341,7 @@
     const box = $('lgIntro');
     if (!box) return;
     const start = () => document.body.classList.add('lg-loaded');
-    const finish = () => { box.classList.add('done'); dispatchEvent(new Event('lg-intro-done')); };   // ağır 3D modulları bu siqnalla başlayır
+    const finish = () => { box.classList.add('done'); document.documentElement.classList.remove('lg-lock'); dispatchEvent(new Event('lg-intro-done')); };
     // Monoqram vahid kvadratda (0..1): qalın sol qol, nazik sağ qol, üfüqi kəsikli uclar, iti alt künc
     const ARM_L = [[0, 0], [0.29, 0], [0.565, 0.78], [0.5, 1]];
     const ARM_R = [[0.79, 0], [0.92, 0], [0.535, 1], [0.5, 1]];
@@ -349,6 +349,7 @@
     const line = (P, x0, y0, s) => 'M' + P.map(([x, y]) => `${(x0 + x * s).toFixed(2)} ${(y0 + y * s).toFixed(2)}`).join(' L');
     function run() {
       if (reduce || scrollY > innerHeight) { finish(); start(); return; }   // səhifə ortadan açılıbsa keçidi göstərmə
+      document.documentElement.classList.add('lg-lock');            // yüklənərkən scroll yoxdur
       const W = innerWidth, H = innerHeight;
       $('lgIntroSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
       for (const id of ['lgHoleRect', 'lgGoldRect']) { $(id).setAttribute('width', W); $(id).setAttribute('height', H); }
@@ -387,9 +388,35 @@
       const ox = x0 + 0.33 * s, oy = y0 + 0.45 * s;
       const S = Math.hypot(W, H) * 1.2 / (0.09 * s);
       $('lgHoleG').style.transformOrigin = `${ox}px ${oy}px`;
-      let isDrawn, isReady;
-      const drawn = () => { isDrawn = true; if (isReady) reveal(); };
-      ready.then(() => { isReady = true; if (isDrawn) reveal(); });
+      let isDrawn, isReady, loading = false;
+      const drawn = () => {
+        isDrawn = true;
+        dispatchEvent(new Event('lg-intro-drawn'));                     // ağır modullar indi başlayır
+        if (isReady) reveal(); else showLoad();
+      };
+      ready.then(() => { isReady = true; if (isDrawn && !loading) reveal(); });
+      // Şkala: həqiqi irəliləyişə yumşaq yaxınlaşır, gözləmədə yavaş-yavaş sürünür (donmuş görünmür), hazır olanda 100%-ə dolur
+      function showLoad() {
+        loading = true;
+        const el = $('lgLoad'), fill = $('lgLoadFill'), pct = $('lgLoadPct');
+        el.style.top = `${Math.round(y0 + s + 30)}px`;
+        el.classList.add('on');
+        let shown = 0, last = '', prev = 0;
+        const tick = (now) => {
+          const dt = prev ? Math.min(0.25, (now - prev) / 1000) : 0;   // vaxta görə: zəif telefonda az kadr olsa da eyni sürət
+          prev = now;
+          const real = isReady ? 1 : progress();
+          shown += (real - shown) * (1 - Math.exp(-dt * (isReady ? 14 : 5)));
+          if (!isReady && shown >= real - 0.004) shown = Math.min(shown + dt * 0.04, real + 0.12, 0.97);
+          if (isReady && shown > 0.995) shown = 1;
+          const txt = `${Math.round(shown * 100)}%`;
+          if (txt !== last) { last = txt; pct.textContent = txt; }
+          fill.style.transform = `scaleX(${shown.toFixed(4)})`;
+          if (shown < 1) { requestAnimationFrame(tick); return; }
+          loading = false; reveal();
+        };
+        requestAnimationFrame(tick);
+      }
       function reveal() {
         setTimeout(() => {                                               // yazılmış V bir an dayansın
           $('lgGoldRect').setAttribute('opacity', '1');                    // eyni kadrda: düz fon → V deşikli fon
@@ -402,11 +429,16 @@
         }, 260);
       }
     }
-    // Hero şəkli yüklənəndən sonra açılır (pəncərədən boş səhnə görünməsin); 4 san-dən çox gözləmir
-    let ok;
-    const ready = new Promise((r) => { ok = r; });
-    const im = new Image(); im.onload = im.onerror = () => ok(); im.src = `${IMG}vuqar_gold_cutout.webp`;
-    setTimeout(() => ok(), 4000);
+    // Pərdə hero şəkli VƏ bütün sayt (hər iki 3D səhnə, modellər, shader-lər) hazır olanda açılır: sonra scroll donmadan gedir.
+    // Yalnız internet tam kəsiləndə ilişib qalmasın deyə 60 san ehtiyat var.
+    let imgOk, siteOk, siteK = 0, imgDone = false;
+    const img = new Promise((r) => { imgOk = r; });
+    const site = new Promise((r) => { siteOk = r; });
+    const im = new Image(); im.onload = im.onerror = () => { imgDone = true; imgOk(); }; im.src = `${IMG}vuqar_gold_cutout.webp`;
+    addEventListener('sahne-load', (e) => { siteK = Math.max(siteK, e.detail); });
+    addEventListener('sahne-ready', () => siteOk(), { once: true });
+    const progress = () => (imgDone ? 0.1 : 0) + 0.9 * siteK;
+    const ready = Promise.race([Promise.all([img, site]), new Promise((r) => setTimeout(r, 60000))]);
     run();                                                     // skript body-nin sonundadır: SVG artıq DOM-dadır, modulları gözləmirik
   }
 

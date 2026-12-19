@@ -221,7 +221,11 @@ function bakeFloat(mesh) {
 function firstMesh(root) { let m = null; root.traverse(o => { if (o.isMesh && !m) m = o; }); return m; }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// Modellər yükləmə pərdəsi arxasında yüklənir: hər biri bitəndə (və ya xəta verəndə) siqnal verir
 function loadModels() {
+const marks = [];
+const mark = () => { let r; marks.push(new Promise((res) => { r = res; })); return r; };
+const fatDone = mark(), bbDone = mark();
 loader.load('model/kok.glb', (gltf) => {
   const src = firstMesh(gltf.scene);
   if (!src) { console.error('dönüşüm: kok.glb-də mesh yoxdur'); return; }
@@ -238,7 +242,8 @@ loader.load('model/kok.glb', (gltf) => {
   grp.rotation.y = -0.93; // model +x-ə baxır; kameraya 3/4 çevir
   fit(grp, FAT_H);
   fatShards = shards;
-}, undefined, (e) => console.error('dönüşüm: kok.glb yüklənmədi', e));
+  fatDone();
+}, undefined, (e) => { console.error('dönüşüm: kok.glb yüklənmədi', e); fatDone(); });
 
 loader.load('model/body-model.glb', (gltf) => {
   const src = firstMesh(gltf.scene);
@@ -247,7 +252,9 @@ loader.load('model/body-model.glb', (gltf) => {
   uBB.uSpread.value = H * 0.5;
   bb = new THREE.Mesh(geo, shardMaterial(new THREE.MeshStandardMaterial({ color: '#9C7C46', roughness: 0.34, metalness: 0.58, envMapIntensity: 1.15 }), uBB, false));
   fit(bb, BB_H);
-}, undefined, (e) => console.error('dönüşüm: body-model.glb yüklənmədi', e));
+  bbDone();
+}, undefined, (e) => { console.error('dönüşüm: body-model.glb yüklənmədi', e); bbDone(); });
+return Promise.all(marks);
 }
 
 // ── Kamera yolu: aşağıdan 3/4 → buluda dalış → o biri tərəfdən aşağıdan 3/4. Hər açarda dayanır.
@@ -419,8 +426,13 @@ function tick(now) {
   if (on) raf = requestAnimationFrame(tick);
 }
 // Yalnız bölmə ekrandaykən çəkir; ekrana 1 ekran qalmış modelləri yükləyir
-let loaded = false;
-new IntersectionObserver(([e]) => { if (e.isIntersecting && !loaded) { loaded = true; loadModels(); } }, { rootMargin: '100% 0px' }).observe(sec);
+// Sayt açılmazdan əvvəl: modellər yüklənir, shader-lər yığılır və bir kadr çəkilir — bölməyə girəndə donma olmur.
+// index.html-dəki yükləmə pərdəsi window.__donusumReady-ni gözləyir.
+window.__donusumReady = loadModels().then(async () => {
+  resize();
+  try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('dönüşüm: compileAsync', e); }
+  composer.render(0);
+});
 new IntersectionObserver(([e]) => {
   if (e.isIntersecting && !on) { on = true; last = performance.now(); cur = progress(); raf = requestAnimationFrame(tick); }
   else if (!e.isIntersecting && on) { on = false; cancelAnimationFrame(raf); }

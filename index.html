@@ -113,6 +113,7 @@
     <g id="lgInkG"><path id="lgInkL" fill="#16140f" mask="url(#lgDrawL)"/><path id="lgInkR" fill="#16140f" mask="url(#lgDrawR)"/></g>
   </svg>
   <p class="lg-intro-name" lang="en">VUGAR AZIMANDI</p>
+  <div class="lg-intro-load" id="lgLoad"><div class="lg-intro-track"><div class="lg-intro-fill" id="lgLoadFill"></div></div><p class="lg-intro-pct" id="lgLoadPct">0%</p></div>
 </div>
 
 <header class="lg-bar" id="lgBar">
@@ -466,14 +467,30 @@
 <script type="module">
   // Ağır 3D modullar açılış keçidi bitəndən sonra işə düşür (keçid ləngiməsin); fayllar yuxarıda artıq paralel yüklənir.
   // Sıra əvvəlki kimidir. main.js yüklənməsə (CDN) → body.no3d (A6). Ən gec 3.5 san sonra başlayır.
+  // Yükləmə şkalası: hər modul və 3D səhnənin hazır olması (body.ready / no3d) bir addımdır → lando.js şkalanı doldurur,
+  // hamısı bitəndə pərdə açılır. Modullar V yazılan kimi başlayır (yazılış animasiyası ləngiməsin).
   let started = false;
+  const step = (k) => dispatchEvent(new CustomEvent('sahne-load', { detail: k }));
+  const scene3d = () => new Promise((r) => {
+    const b = document.body, ok = () => b.classList.contains('ready') || b.classList.contains('no3d');
+    if (ok()) { r(); return; }
+    const mo = new MutationObserver(() => { if (ok()) { mo.disconnect(); r(); } });
+    mo.observe(b, { attributes: true, attributeFilter: ['class'] });
+  });
   const go = async () => {
     if (started) return; started = true;
     // Ünvanlar modulepreload linklərindən gəlir: deploy skripti onları /sahne/js/... edir, ona görə hər ünvanda işləyir
-    for (const m of [...document.querySelectorAll('link[rel=modulepreload]')].map((l) => l.href)) {
+    const mods = [...document.querySelectorAll('link[rel=modulepreload]')].map((l) => l.href);
+    const total = mods.length + 1;
+    for (const [i, m] of mods.entries()) {
       try { await import(m); } catch (e) { console.error(m, e); if (m.includes('main')) document.body.classList.add('no3d'); }
+      step((i + 1) / total);
     }
+    await Promise.all([scene3d(), window.__donusumReady, document.fonts ? document.fonts.ready : null]);
+    step(1);
+    dispatchEvent(new Event('sahne-ready'));
   };
+  addEventListener('lg-intro-drawn', go, { once: true });
   addEventListener('lg-intro-done', go, { once: true });
   setTimeout(go, 3500);
 </script>

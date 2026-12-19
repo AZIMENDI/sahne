@@ -306,6 +306,28 @@ async function buildWorld(canvas, imgs) {
   return { sky, floor, dust, wall, zeng, analiz, laptop, ekran, plan, dieta, yemek, panel, netice, komanda };
 }
 
+/**
+ * Səhnənin ortasında sonradan görünən obyektlər (laptop, panel, kartlar) də yükləmə pərdəsi arxasında hazırlanır:
+ * three.js yalnız GÖRÜNƏN obyektlərin shader-ini yığır və teksturu ilk çəkilişdə GPU-ya yükləyir — scroll-da 0.3–0.5 san donma.
+ * Burada hamısı müvəqqəti görünən edilir, shader-lər yığılır, teksturlar GPU-ya yüklənir, sonra əvvəlki hala qaytarılır.
+ */
+async function warmUp() {
+  const hidden = [], textures = new Set();
+  scene.traverse((o) => {
+    if (!o.visible && !o.isLight) { hidden.push(o); o.visible = true; }   // işıq sayı dəyişməsin: shader-lər real halda yığılsın
+    for (const m of [].concat(o.material || [])) {
+      for (const v of Object.values(m)) if (v && v.isTexture) textures.add(v);
+      for (const u of Object.values(m.uniforms || {})) if (u && u.value && u.value.isTexture) textures.add(u.value);
+    }
+  });
+  try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync', e); }
+  hidden.forEach((o) => { o.visible = false; });
+  for (const t of textures) {
+    if (t.isVideoTexture || !t.image) continue;          // video kadrı hələ yoxdur: o öz vaxtında yüklənir
+    try { renderer.initTexture(t); } catch (e) { console.warn('initTexture', e); }
+  }
+}
+
 async function main() {
   const canvas = document.getElementById('cv');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });   // WebGL yoxdursa atır → fallback (heç nə yüklənmir)
@@ -431,7 +453,7 @@ async function main() {
   addEventListener('touchstart', wall.retry, { passive: true });   // iOS enerji rejimi: jestlə yenidən oynat
   resize();
   // Shader-lər arxa planda yığılır (KHR_parallel_shader_compile): ilk kadr bütün səhifəni 1–2 san dondurmur
-  try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync', e); }
+  await warmUp();
   frame(performance.now(), true);                          // ilk kadr (səhnə hələ aşağıdadırsa da hazır olsun)
   document.body.classList.add('ready');
   window.__sahne = { renderer, videos: wall.videos, phase, copy: COPY, TOTAL, P: { A1, P1, D1, Y1, B1, Q1, R1 } };
