@@ -375,3 +375,39 @@
   .me-head p { font-size: 18px; }
   .me-pair { gap: 16px; max-width: 620px; justify-self: end; width: 100%; }
 }
+
+/* Suallar (FAQ, #suallar): sınaq bölməsinin dili — nömrə, nazik xətt, qızılı vurğu.
+   Cavablar <details> içindədir (bağlı olanda da HTML-də qalır); dəstəkləyən brauzerdə yumşaq hündürlüklə açılır. */
+.sual { padding: 12vh 24px 6vh; }
+.sl-list { margin-top: 32px; border-top: 1px solid rgba(22, 20, 15, .12); }
+.sl-item { border-bottom: 1px solid rgba(22, 20, 15, .12); interpolate-size: allow-keywords; }
+.sl-item summary { display: flex; align-items: flex-start; gap: 14px; padding: 20px 0; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+.sl-item summary::-webkit-details-marker { display: none; }
+.sl-item summary b { flex: 0 0 26px; padding-top: 1px; color: var(--gold-deep); font: 600 14px/1.5 Onest, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.sl-item summary span { flex: 1 1 auto; font: 600 17px/1.35 Onest, sans-serif; letter-spacing: -.01em; transition: color .3s ease; }
+.sl-item summary i { position: relative; flex: 0 0 28px; height: 28px; margin-top: -3px; border: 1px solid rgba(156, 124, 20, .45); border-radius: 50%; transition: transform .5s var(--ease), background .3s ease; }
+.sl-item summary i::before, .sl-item summary i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 1.5px; margin: -.75px 0 0 -5.5px; border-radius: 1px; background: var(--gold-deep); }
+.sl-item summary i::after { transform: rotate(90deg); }
+.sl-item[open] summary i { transform: rotate(45deg); background: rgba(212, 175, 55, .16); }
+.sl-item summary:focus-visible { outline: 2px solid var(--gold-deep); outline-offset: 4px; border-radius: 8px; }
+@media (hover: hover) { .sl-item summary:hover span { color: var(--gold-text); } }
+.sl-a { padding: 0 0 22px 40px; }
+.sl-a p { max-width: 62ch; color: var(--ink-soft); font: 400 15px/1.6 Onest, sans-serif; text-wrap: pretty; }
+.sl-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; color: var(--gold-text); font: 600 13px/1 Onest, sans-serif; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
+.sl-link::after { content: "→"; letter-spacing: 0; transition: transform .3s var(--ease); }
+.sl-link:hover::after { transform: translateX(4px); }
+.sl-more { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin-top: 30px; color: var(--ink-soft); font: 400 15px/1.5 Onest, sans-serif; }
+.sl-more .btn { min-height: 48px; }
+.sl-item::details-content { block-size: 0; overflow: hidden; transition: block-size .5s var(--ease), content-visibility .5s allow-discrete; }
+.sl-item[open]::details-content { block-size: auto; }
+@media (min-width: 900px) {
+  .sual { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 6vw; align-items: start; padding: 16vh 8vw 6vh; }
+  .sl-left { position: sticky; top: 14vh; }
+  .sl-list { margin-top: 0; }
+  .sl-item summary { gap: 18px; padding: 24px 0; }
+  .sl-item summary b { flex-basis: 31px; }
+  .sl-item summary span { font-size: 18px; }
+  .sl-a { padding: 0 46px 24px 49px; }
+}
+@media (prefers-reduced-motion: reduce) { .sl-item summary i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sl-item::details-content { transition: none; } }
