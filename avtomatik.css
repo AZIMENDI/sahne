@@ -20,7 +20,7 @@
 @media (prefers-reduced-motion: reduce) { .av-start i { animation: none; } }
 .av-start:active, .av-ctl:active { scale: .97; }
 .av-ctl { --p: 0; position: fixed; z-index: 40; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px 0 6px;
-  border: 0; border-radius: 999px; background: rgba(20, 18, 13, .86); color: #f5f2ea; cursor: pointer; font: 600 13px/1 Onest, sans-serif; white-space: nowrap;
+  border: 0; border-radius: 999px; background: rgba(20, 18, 13, .86); box-shadow: 0 0 0 1px rgba(232, 201, 106, .28); color: #f5f2ea; cursor: pointer; font: 600 13px/1 Onest, sans-serif; white-space: nowrap;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transform: translateY(-8px);
   transition: opacity .3s ease, transform .3s ease, visibility 0s .3s, scale .2s ease; }
 .av-ctl.show { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease, transform .3s ease, visibility 0s, scale .2s ease; }

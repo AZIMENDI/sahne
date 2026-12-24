@@ -1,13 +1,22 @@
-// "Panel necə işləyir" düyməsi: basanda səhifə proses hissəsinə keçir və özü sürüşür.
+// "Panel necə işləyir" düyməsi: basanda səhifə özü sürüşür:
+// tələbələrlə şəkillər → proses → nəticələr (dayanır, kartları vərəqləyir) → rəylər → pulsuz sınaq.
 // Sürət yazıya görədir: yazı ekrandaykən oxumağa vaxt çatır, yazısız keçidlər tez keçir.
 // Barmaq, təkər və ya klaviatura avtomatik sürüşməni dayandırır; "Davam et" qaldığı yerdən aparır.
 (() => {
   const $ = (id) => document.getElementById(id);
   const intro = $('avBasla'), pill = $('avIdare'), veil = $('avPerde');
-  const from = $('dnSec'), scene = $('scene'), finish = $('sinaq');
-  if (!intro || !pill || !veil || !from || !scene || !finish) return;
+  const from = $('lgStory'), body = $('dnSec'), scene = $('scene'), results = $('res'), rail = $('resRail'), reviews = $('rey'), finish = $('sinaq');
+  const parts = [from, body, scene, results, rail, reviews, finish];
+  if (!intro || !pill || !veil || parts.some((el) => !el)) return;
 
   const FREE = 0.8;                  // yazısız yerdə sürət: saniyədə ekran hündürlüyü
+  const GALLERY = 0.55;              // tələbələrlə şəkillər və videolar
+  const RESULTS = 0.6;               // nəticələr və rəylər
+  const HOLD_ME = 2.5;               // "Mənim yolum" cütündə dayanma, saniyə
+  const HOLD_REVIEWS = 3;            // tələbə rəylərində dayanma
+  const CARDS = 6;                   // göstərilən nəticə kartı
+  const CARD_SEC = 1.7;              // hər karta baxış
+  const BRAKE = 1.6;                 // dayanacağa çatanda yavaşlama
   const BODY = 0.4;                  // bədən dəyişimi səhnəsi: yazısızdır, amma baxılmalıdır
   const GAP = 1.5;                   // iki səhnə arasındakı boş krem keçid
   const MIN = 0.22;                  // ən yavaş sürət (uzun yazı)
@@ -17,9 +26,9 @@
   const VEIL_MS = 380;
   const KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Escape']);
 
-  let playing = false, raf = 0, last = 0, y = 0, speed = 0, lock = null, slow = null;
+  let playing = false, raf = 0, last = 0, y = 0, speed = 0, lock = null, slow = null, stops = [], hold = null;
   const top = (el) => el.getBoundingClientRect().top + scrollY;
-  const endY = () => top(scene) + scene.offsetHeight - innerHeight;
+  const middle = (el) => top(el) - Math.max(0, (innerHeight - el.offsetHeight) / 2);   // element ekranın ortasında
   const jump = (to) => scrollTo({ top: to, behavior: 'instant' });
 
   /** Hər yazının tam göründüyü aralıq [başlanğıc, son] (0..1) və orada lazım olan sürət. */
@@ -33,30 +42,58 @@
     });
   }
   function wanted() {
-    if (y < top(from) + from.offsetHeight - innerHeight) return BODY;
+    if (y < top(body) - innerHeight) return GALLERY;
+    if (y < top(body) + body.offsetHeight - innerHeight) return BODY;
     if (y < top(scene)) return GAP;
     const p = (y - top(scene)) / (scene.offsetHeight - innerHeight);
+    if (p > 1) return y < top(results) - innerHeight ? FREE : RESULTS;
     const z = slow.find((k) => p >= k.a && p <= k.b);
     return z ? z.v : FREE;
   }
 
+  /** Kartları bir-bir vərəqləyir (dayanacaqda keçən saniyəyə görə). */
+  function showCard(sec) {
+    const cards = rail.children, i = Math.min(Math.floor(sec / CARD_SEC), CARDS - 1, cards.length - 1);
+    if (i === hold.card) return;
+    hold.card = i;
+    rail.scrollTo({ left: cards[i].offsetLeft - cards[0].offsetLeft, behavior: 'smooth' });
+  }
+  const allStops = () => [
+    { at: () => middle(results.querySelector('.me')), sec: HOLD_ME },
+    { at: () => middle(rail), sec: CARDS * CARD_SEC, each: showCard },
+    { at: () => middle(reviews), sec: HOLD_REVIEWS },
+    { at: () => top(finish), end: true },
+  ];
+
   function step(now) {
     if (!playing) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (Math.abs(scrollY - y) > innerHeight * 0.5) y = scrollY;      // səhifəni başqa şey tərpədib
-    speed += (wanted() - speed) * (1 - Math.exp(-dt * EASE));
-    y += speed * innerHeight * dt;
-    const end = endY(), start = top(from);
-    pill.style.setProperty('--p', Math.min(1, Math.max(0, (y - start) / (end - start))).toFixed(4));
-    if (y >= end) { stop(); travel(finish); return; }
-    jump(y);
     raf = requestAnimationFrame(step);
+    if (hold) {
+      hold.t += dt;
+      if (hold.each) hold.each(hold.t);
+      if (hold.t >= hold.sec) { hold = null; stops.shift(); speed = 0; }
+      return;
+    }
+    if (Math.abs(scrollY - y) > innerHeight * 0.5) y = scrollY;      // səhifəni başqa şey tərpədib
+    const next = stops[0], goal = next.at(), left = (goal - y) / innerHeight;
+    speed += (wanted() - speed) * (1 - Math.exp(-dt * EASE));
+    speed = Math.min(speed, left * BRAKE + 0.03);
+    y = Math.min(goal, y + speed * innerHeight * dt);
+    jump(y);
+    const start = top(from);
+    pill.style.setProperty('--p', Math.min(1, Math.max(0, (y - start) / (top(finish) - start))).toFixed(4));
+    if (goal - y > 0.5) return;
+    if (next.end) { stop(); return; }
+    hold = { ...next, t: 0, card: -1 };
   }
 
   async function play() {
     if (playing) return;
     playing = true; pill.classList.add('on');
-    slow = readingZones(); y = scrollY; speed = 0; last = performance.now();
+    slow = readingZones(); y = scrollY; speed = 0; hold = null;
+    stops = allStops().filter((s) => s.end || s.at() > y - 1);
+    last = performance.now();
     raf = requestAnimationFrame(step);
     // Telefon toxunuş olmayanda 30 saniyəyə sönür: izləyərkən ekran açıq qalsın (dəstəklənməsə problem deyil)
     try { const l = await navigator.wakeLock.request('screen'); if (playing) lock = l; else l.release(); } catch { /* icazə yoxdur */ }
@@ -66,7 +103,7 @@
     if (lock) { lock.release().catch(() => {}); lock = null; }
   }
 
-  /** Uzaq bölməyə keçid: krem pərdə örtür, yer dəyişir, pərdə açılır (arada qalan 20 ekran sürüşmür). */
+  /** Uzaq bölməyə keçid: krem pərdə örtür, yer dəyişir, pərdə açılır (arada qalan ekranlar sürüşmür). */
   function travel(el, then) {
     veil.classList.add('on');
     setTimeout(() => {
@@ -92,11 +129,11 @@
   addEventListener('keydown', (e) => { if (KEYS.has(e.key)) interrupt(e); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 
-  // İdarə düyməsi yalnız proses hissəsində görünür
+  // İdarə düyməsi göstərişin keçdiyi bölmələrdə görünür
   const seen = new Set();
   const io = new IntersectionObserver((es) => {
     es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
     pill.classList.toggle('show', seen.size > 0);
   }, { rootMargin: '-50% 0px -50% 0px' });
-  io.observe(from); io.observe(scene);
+  [from, body, scene, $('resOpen'), results, reviews].forEach((el) => el && io.observe(el));
 })();
