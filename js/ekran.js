@@ -21,7 +21,7 @@ const MOVES = [
 // Günlər: hərəkət nömrəsi (MOVES) və ya şəkilsiz ad
 const DAYS = [
   { tab: 'Push A', t: '1-ci gün · Push A', s: 'Sinə · Çiyin · Triceps', f: ['Çiyin xətti', 'Sinə'], m: [0, 1, 2, 3] },
-  { tab: 'Pull A', t: '2-ci gün · Pull A', s: 'Kürək · Biceps', f: ['Kürək eni', 'Postur'], m: [5, 6, 8, 10] },
+  { tab: 'Pull A', t: '2-ci gün · Pull A', s: 'Kürək · Biceps', f: ['Kürək eni', 'Postur'], m: [5, 6, 10, 8] },
   { tab: 'Ayaq', t: '3-cü gün · Ayaq + qarın', s: 'Bud · Baldır · Qarın', f: ['Bel'], m: [7, 'Romanian deadlift', 'Leg extension', 'Cable crunch'] },
   { tab: 'Push B', t: '4-cü gün · Push B', s: 'Sinə · Çiyin · Triceps', f: ['Sinə', 'Qol'], m: [4, 9, 2, 3] },
   { tab: 'Pull B', t: '5-ci gün · Pull B', s: 'Kürək · Biceps', f: ['Kürək eni', 'Qol'], m: [5, 6, 11, 8] },

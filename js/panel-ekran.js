@@ -13,8 +13,8 @@ export const DAY = { t: '2-ci gün — Pull A', s: 'Kürək · Biceps' };
 export const MOVES = [
   { n: 'Lat pulldown', s: 'Kürək · trenajor', sets: '4 set × 8–10', tile: 5 },
   { n: 'Seated cable row', s: 'Kürək · kabel', sets: '3 set × 10–12', tile: 6 },
-  { n: 'Barbell curl', s: 'Biceps · ştanq', sets: '4 set × 12–15', tile: 8 },
-  { n: 'Dumbbell curl', s: 'Biceps · dumbbell', sets: '3 set × 12–15', tile: 10 },
+  { n: 'Dumbbell curl', s: 'Biceps · dumbbell', sets: '4 set × 12–15', tile: 10 },
+  { n: 'Barbell curl', s: 'Biceps · ştanq', sets: '3 set × 12–15', tile: 8 },            // ekranda oynayan video budur (media/hero2.mp4)
 ];
 const DIET = DIETS[2];                                       // Ceyhunun yağ yandırma 2-ci günü (baza)
 
@@ -84,7 +84,7 @@ export function drawHome(c, W, H, { atlas, tap }) {
   rr(c, 36, ly, 648, 250, 30, CARD, LINE);
   text(c, 'Video kitabxana', 72, ly + 60, font(500, 30), '#fff');
   text(c, 'Hər hərəkətin videosu', 72, ly + 98, font(400, 24), MUTED);
-  [5, 6, 8, 10].forEach((k, i) => tile(c, atlas, k, 72 + i * 150, ly + 126, 138, 88, 14));
+  [5, 6, 10, 8].forEach((k, i) => tile(c, atlas, k, 72 + i * 150, ly + 126, 138, 88, 14));
   const dy = UI.diet.y;
   rr(c, 36, dy, 648, 210, 30, CARD, LINE);
   text(c, 'Bu günün dietası', 72, dy + 60, font(500, 30), '#fff');
