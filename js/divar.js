@@ -1,9 +1,14 @@
-// 05 — Video divarı: qövs şəklində 16×12 ekran, 3 mozaika videosu + ön ekran videosu.
-// Hər ekranın kafeli media/meta.js-dədir (atlas.py: eyni çəkilişin hissələri bir-birindən uzaq).
+// 05 — Sonsuz video divarı: ekranlar kadrın hər tərəfindən kənara çıxır və sıra-sıra axır, heç yerdə sonu görünmür.
+// Aydınlıq: ön ekran öz videosu; onun ətrafı (kamera yaxından keçir) 4K mənbədən ayrıca mozaika; uzaqdakılar 3 mozaika.
+// Düzülüş media/divar-meta.js-dədir (proses-3d/divar_aydin.py: eyni çəkilişin hissələri bir-birindən uzaq).
 import * as THREE from 'three';
-import { flatMaterial, texMaterial, fovFromHorizontal } from './util.js';
+import { instancedScreens, fovFromHorizontal, motion } from './util.js';
 
-const SCREEN = { w: 1.6, h: 0.9 }, GAP = 0.14;
+const SCREEN = { w: 1.6, h: 0.9 }, GAP = 0.14, BORDER = 0.025;
+const AROUND = { cols: 12, rows: 18 };                    // ön ekrandan hər tərəfə neçə ekran (dik telefon ekranı da dolsun)
+const REPEAT_SHIFT = 5;                                   // düzülüş təkrarlananda sütun sürüşməsi: eyni videolar üst-üstə düşmür
+const PRIME_MS = 1500;                                    // video işə düşməsə (iPhone enerji rejimi) bundan çox gözləmə
+const DRIFT = { reach: 4, period: 75 };                   // sıraların axını: ən çox neçə ekran, bir dövr (s)
 
 // Videolar ilk ekranda yüklənmir (A5): preload="none", stansiyadan bir az əvvəl arm() yükləyir,
 // yalnız divar/panel kadrdadırsa oynayır (setPlaying).
@@ -15,25 +20,34 @@ function makeVideo(src) {
   return v;
 }
 
-function videoControl(videos) {
-  let armed = false, playing = false;
-  const play = () => videos.forEach((v) => v.play().catch(() => {}));   // iOS enerji rejimi rədd edə bilər
+/** near: yalnız divarda lazım olanlar (laptop ekranı yalnız uzaq mozaikaları işlədir) */
+function videoControl(far, near) {
+  const videos = [...far, ...near];
+  let armed = false, active = [];
+  const play = (list) => list.forEach((v) => v.play().catch(() => {}));   // iOS enerji rejimi rədd edə bilər
   /** yükləməyə başla (oynatmadan) */
   const arm = () => {
     if (armed) return;
     armed = true;
-    videos.forEach((v) => { v.preload = 'auto'; v.load(); });
+    videos.filter((v) => !v.src.startsWith('blob:')).forEach((v) => { v.preload = 'auto'; v.load(); });   // blob: yukle.js artıq açıb
   };
-  /** on: kadrdadır → oynat; yoxsa dayandır. Yalnız dəyişəndə toxunur. */
-  const setPlaying = (on) => {
-    if (on) arm();
-    if (on === playing) return;
-    playing = on;
-    if (on) play(); else videos.forEach((v) => v.pause());
+  /** 'wall': hamısı, 'laptop': yalnız uzaq mozaikalar, null: dayandır. Yalnız dəyişəndə toxunur. */
+  const setPlaying = (mode) => {
+    const want = mode === 'wall' ? videos : mode === 'laptop' ? far : [];
+    if (want === active || (!want.length && !active.length)) return;
+    if (want.length) arm();
+    active.filter((v) => !want.includes(v)).forEach((v) => v.pause());
+    play(want.filter((v) => !active.includes(v)));
+    active = want;
   };
+  /** Pərdə arxasında: hər video bir-bir işə düşür ki, dekoder hazır olsun; rest() sonra başa qaytarıb dayandırır. */
+  const prime = async () => {
+    for (const v of videos) await Promise.race([v.play().catch(() => {}), new Promise((ok) => setTimeout(ok, PRIME_MS))]);
+  };
+  const rest = () => videos.filter((v) => !active.includes(v)).forEach((v) => { v.pause(); v.currentTime = 0; });
   /** toxunuşla yenidən cəhd (iOS: istifadəçi jesti lazımdır) */
-  const retry = () => { if (playing) play(); };
-  return { arm, setPlaying, retry };
+  const retry = () => play(active);
+  return { arm, setPlaying, retry, prime, rest };
 }
 
 function videoTexture(v) {
@@ -44,88 +58,97 @@ function videoTexture(v) {
 }
 
 export function buildWall(scene, meta, mediaBase) {
-  const { cols, rows } = meta;
-  const radius = cols * (SCREEN.w + GAP) / 2.5;           // ~145° qövs
-  const rowY = (r) => 0.75 + r * (SCREEN.h + GAP);
-  const angleOf = (c) => (c - (cols - 1) / 2) * (SCREEN.w + GAP) / radius;
+  const [heroCol, heroRow] = meta.hero;
+  const pitch = { x: SCREEN.w + GAP, y: SCREEN.h + GAP };
+  const radius = meta.cols * pitch.x / 2.5;
+  const step = pitch.x / radius;                          // qonşu sütunlar arası bucaq
+  const rowY = (r) => 0.75 + r * pitch.y;
+  const angleOf = (c) => (c - (meta.cols - 1) / 2) * step;
+  const heroAngle = angleOf(heroCol);
+  const heroPos = new THREE.Vector3(radius * Math.sin(heroAngle), rowY(heroRow), -radius * Math.cos(heroAngle));
 
-  const atlasVideos = Array.from({ length: meta.atlases }, (_, i) => makeVideo(`${mediaBase}/atlas${i}.mp4`));
-  const heroVideo = makeVideo(`${mediaBase}/hero3.mp4`);
-  const atlasTex = atlasVideos.map(videoTexture);
-  const heroTex = videoTexture(heroVideo);
+  const near = innerWidth < innerHeight ? meta.near.phone : meta.near.desk;
+  const farVideos = meta.atlases.map((f) => makeVideo(`${mediaBase}/${f}`));
+  const nearVideo = makeVideo(`${mediaBase}/${near.src}`);
+  const heroVideo = makeVideo(`${mediaBase}/${meta.heroSrc}`);
+  const atlasTex = farVideos.map(videoTexture);
 
-  const tileRect = (index) => {
-    const per = meta.gridCols * meta.gridRows;
-    const k = index % per, c = k % meta.gridCols, r = Math.floor(k / meta.gridCols);
-    return { atlas: Math.floor(index / per),
-      rect: [c / meta.gridCols, 1 - (r + 1) / meta.gridRows, 1 / meta.gridCols, 1 / meta.gridRows] };
+  const mod = (a, n) => ((a % n) + n) % n;
+  /** Düzülüş hər tərəfə təkrarlanır; ön ekranın təkrarları adi klip göstərir. */
+  const clipAt = (c, r) => {
+    const col = mod(c + REPEAT_SHIFT * Math.floor(r / meta.rows), meta.cols);
+    const i = meta.layout[mod(r, meta.rows) * meta.cols + col];
+    return i < 0 ? meta.layout[mod(r + 5, meta.rows) * meta.cols + col] : i;
+  };
+  const screenAt = (c, r) => ({ angle: angleOf(c), y: rowY(r), dir: mod(r, 2) ? -1 : 1 });
+  const px = (x, y, w, h, W, H) => [(x + 1) / W, 1 - (y + h - 1) / H, (w - 2) / W, (h - 2) / H];   // 1 px içəri: qonşu kafel sızmır
+  const farRect = (i) => {
+    const per = meta.gridCols * meta.gridRows, k = i % per, w = meta.atlasW / meta.gridCols, h = meta.atlasH / meta.gridRows;
+    return px((k % meta.gridCols) * w, Math.floor(k / meta.gridCols) * h, w, h, meta.atlasW, meta.atlasH);
   };
 
-  const group = new THREE.Group();
-  const screenGeo = new THREE.PlaneGeometry(SCREEN.w, SCREEN.h);
-  const frameGeo = new THREE.PlaneGeometry(SCREEN.w + 0.05, SCREEN.h + 0.05);
-  const frameMat = flatMaterial(new THREE.Color(0.17, 0.16, 0.145));   // qrafit çərçivə
-  let heroPos = null, heroAngle = 0;
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const a = angleOf(col);
-      const pos = new THREE.Vector3(radius * Math.sin(a), rowY(row), -radius * Math.cos(a));
-      const isHero = col === meta.hero[0] && row === meta.hero[1];
-      let mat;
-      if (isHero) {
-        mat = texMaterial(heroTex);
-        heroPos = pos.clone(); heroAngle = a;
-      } else {
-        const t = tileRect(meta.layout[row * cols + col]);
-        mat = texMaterial(atlasTex[t.atlas], { rect: t.rect });
-      }
-      const s = new THREE.Mesh(screenGeo, mat);
-      s.position.copy(pos); s.rotation.y = -a;
-      const f = new THREE.Mesh(frameGeo, frameMat);
-      f.position.copy(pos).add(new THREE.Vector3(Math.sin(a), 0, -Math.cos(a)).multiplyScalar(0.015));
-      f.rotation.y = -a;
-      group.add(s, f);
+  const group = new THREE.Group(), mats = [];
+  const addScreens = (tex, list) => {
+    if (!list.length) return null;
+    const mesh = instancedScreens(tex, list, { w: SCREEN.w, h: SCREEN.h, border: BORDER, radius });
+    mats.push(mesh.material); group.add(mesh);
+    return mesh;
+  };
+  const farScreens = (cells) => atlasTex.forEach((tex, a) => {
+    const per = meta.gridCols * meta.gridRows;
+    addScreens(tex, cells.filter(([c, r]) => Math.floor(clipAt(c, r) / per) === a)
+      .map(([c, r]) => ({ ...screenAt(c, r), rect: farRect(clipAt(c, r)) })));
+  });
+
+  const nearCells = new Set(near.tiles.map(([c, r]) => `${c},${r}`));
+  const cells = [];
+  for (let r = heroRow - AROUND.rows; r <= heroRow + AROUND.rows; r++) {
+    for (let c = heroCol - AROUND.cols; c <= heroCol + AROUND.cols; c++) {
+      if (!(c === heroCol && r === heroRow) && !nearCells.has(`${c},${r}`)) cells.push([c, r]);
     }
   }
-  scene.add(group);
-  // Döşəmədə zəif əks: öz (şəffaf) materialları ilə, krem döşəməyə yumşaq düşür
-  const mirror = group.clone();
-  mirror.scale.y = -1;
-  const mirrorFrame = flatMaterial(new THREE.Color(0.17, 0.16, 0.145), { transparent: true });
-  mirrorFrame.uniforms.opacity.value = 0.16;
-  mirror.traverse((o) => {
-    if (!o.isMesh) return;
-    const u = o.material.uniforms;
-    if (!u.map) { o.material = mirrorFrame; return; }
-    const r = u.rect.value;
-    o.material = texMaterial(u.map.value, { rect: [r.x, r.y, r.z, r.w], transparent: true });
-    o.material.uniforms.opacity.value = 0.16;
+  farScreens(cells);
+  addScreens(videoTexture(heroVideo), [{ ...screenAt(heroCol, heroRow), rect: [0, 0, 1, 1] }]);
+  const nearMesh = addScreens(videoTexture(nearVideo),
+    near.tiles.map(([c, r, x, y, w, h]) => ({ ...screenAt(c, r), rect: px(x, y, w, h, near.w, near.h) })));
+  // Cihaz böyük videonu aça bilmirsə, həmin ekranlar boş qalmır: uzaq mozaikadan göstərilir
+  nearVideo.addEventListener('error', () => {
+    if (!nearMesh.visible) return;
+    nearMesh.visible = false;
+    farScreens(near.tiles.map(([c, r]) => [c, r]));
   });
-  scene.add(mirror);
+  scene.add(group);
 
   /** h: 0 = görünür, 1 = dumanda tam gizli (plan stansiyasının arxasını təmiz saxlayır). */
-  const mats = new Set();
-  [group, mirror].forEach((g) => g.traverse((o) => o.isMesh && mats.add(o.material)));
   const setHaze = (h) => {
     mats.forEach((m) => { m.uniforms.haze.value = h; });
-    group.visible = mirror.visible = h < 0.999;
+    group.visible = h < 0.999;
   };
 
-  /** Kamera açarları: qəhrəman ekranı yaxından → bir az geri → bütün divar. */
+  /** Axın: qonşu sıralar əks tərəfə sürüşür. on 0..1: yaxın planda dayanır, kamera uzaqlaşanda açılır. */
+  let flow = 0;
+  const update = (on, dt) => {
+    if (on > 0 && !motion.reduce) flow += dt; else flow = 0;
+    const shift = on * DRIFT.reach * step * Math.sin(flow * 2 * Math.PI / DRIFT.period);
+    mats.forEach((m) => { m.uniforms.shift.value = shift; });
+  };
+
+  /** Kamera açarları: ön ekran yaxından → düz geri → ətrafı açılır → hər tərəf video. */
   const keys = (aspect) => {
     const inward = new THREE.Vector3(-Math.sin(heroAngle), 0, Math.cos(heroAngle));
     const fov0 = fovFromHorizontal(48.5, aspect);
     const vf = THREE.MathUtils.degToRad(fov0), hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
     const d0 = Math.max((SCREEN.w / 2 * 1.06) / Math.tan(hf / 2), (SCREEN.h / 2 * 1.25) / Math.tan(vf / 2));
-    const mid = rowY((rows - 1) / 2);
+    const back = (d, rise) => ({ pos: heroPos.clone().addScaledVector(inward, d).add(new THREE.Vector3(0, rise, 0)),
+      look: heroPos.clone().add(new THREE.Vector3(0, rise, 0)), fov: fovFromHorizontal(69, aspect) });
+    const far = aspect < 1 ? 0.95 : 1.1;
     return [
       { pos: heroPos.clone().addScaledVector(inward, d0), look: heroPos.clone(), fov: fov0 },
       { pos: heroPos.clone().addScaledVector(inward, d0 + 0.35), look: heroPos.clone(), fov: fov0 },
-      { pos: new THREE.Vector3(0, 0.62 * mid, -0.1 * radius), look: new THREE.Vector3(0, mid, -radius),
-        fov: fovFromHorizontal(69, aspect) },
+      back(far * radius, 0.3), back((far + 0.12) * radius, 0.5),
     ];
   };
 
-  const videos = [...atlasVideos, heroVideo];
-  return { videos, atlasTex, keys, setHaze, ...videoControl(videos) };
+  const nearList = [nearVideo, heroVideo];
+  return { videos: [...farVideos, ...nearList], atlasTex, keys, setHaze, update, ...videoControl(farVideos, nearList) };
 }

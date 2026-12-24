@@ -96,6 +96,43 @@ export function texMaterial(map, { rect = [0, 0, 1, 1], transparent = false, siz
   });
 }
 
+/**
+ * Silindr üzərində çoxlu ekran bir çəkilişlə (minlərlə ayrı obyekt əvəzinə): hər ekranın bucağı, hündürlüyü, axın tərəfi və kafeli öz atributundadır.
+ * list: [{ angle, y, dir, rect }]; border: qrafit çərçivənin eni.
+ */
+export function instancedScreens(map, list, { w, h, border, radius }) {
+  const geo = new THREE.InstancedBufferGeometry();
+  const plane = new THREE.PlaneGeometry(w + border * 2, h + border * 2);
+  geo.index = plane.index; geo.setAttribute('position', plane.attributes.position);
+  geo.setAttribute('place', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((s) => [s.angle, s.y, s.dir])), 3));
+  geo.setAttribute('rect', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((s) => s.rect)), 4));
+  geo.instanceCount = list.length;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: map }, half2: { value: new THREE.Vector2(w / 2, h / 2) }, radius: { value: radius }, shift: { value: 0 },
+      fogCol: { value: FOG.color }, haze: { value: 0 } },
+    vertexShader: `attribute vec3 place; attribute vec4 rect; uniform float radius, shift; varying vec2 vP; varying vec4 vR; varying float vDist;
+      void main() {
+        vP = position.xy; vR = rect;
+        float a = place.x + place.z * shift, s = sin(a), c = cos(a);
+        vec4 mv = modelViewMatrix * vec4(radius * s + position.x * c, place.y + position.y, -radius * c + position.x * s, 1.0);
+        vDist = length(mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform sampler2D map; uniform vec2 half2; varying vec2 vP; varying vec4 vR; varying float vDist;
+      ${FOG_GLSL}
+      void main() {
+        vec2 q = abs(vP) - half2;
+        float e = max(q.x, q.y), aa = fwidth(e);
+        vec3 pic = texture2D(map, vR.xy + clamp(vP / half2 * 0.5 + 0.5, 0.0, 1.0) * vR.zw).rgb;
+        vec3 c = mix(pic, vec3(0.17, 0.16, 0.145), smoothstep(-aa, aa, e));
+        gl_FragColor = vec4(fogged(c, vDist), 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
 export function flatMaterial(color, { transparent = false } = {}) {
   return new THREE.ShaderMaterial({
     transparent, depthWrite: !transparent,

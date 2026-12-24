@@ -68,9 +68,15 @@
     if (!v.paused) return;                                // artıq oynayır: yarıda kəsmə
     v.preload = 'auto'; v.src = URL.createObjectURL(blob);
   };
+  const PREWARM_MAX_MS = 20000;
+  const FIRST_FRAME_MS = 6000;                            // iPhone oynatmadan kadr açmaya bilər: burada ilişib qalma
+  /** Divar: fayl tam gəlir və ilk kadr açılır ki, səhnəyə çatanda qara və ya bulanıq ekran görünməsin. */
   const wallVideo = async (v, onPart) => {
     const blob = await fetchAll(v.src, onPart);
-    if (v.paused) v.src = URL.createObjectURL(blob);
+    if (!v.paused) return;
+    const opened = new Promise((ok) => ['loadeddata', 'error'].forEach((e) => v.addEventListener(e, ok, { once: true })));
+    v.preload = 'auto'; v.src = URL.createObjectURL(blob);
+    await Promise.race([opened, wait(FIRST_FRAME_MS)]);
   };
   const scene = () => new Promise((r) => {
     if (window.__sahne) { r(); return; }
@@ -81,8 +87,8 @@
     if (started) return;
     started = true;
     const media = [...document.querySelectorAll('img, svg image[href], video[data-src]')].filter((m) => !m.closest('.no3d-pair'));
-    const WALL = 4;                                       // divarın videoları 3D səhnə qurulanda məlum olur
-    parts = new Array(media.length + WALL).fill(0);
+    const WALL = 5;                                       // divarın videoları 3D səhnə qurulanda məlum olur
+    parts = new Array(media.length + WALL + 1).fill(0);   // +1: səhnələrin gizli ilk çəkilişi (100% ondan sonra)
     const load = async (i, job) => {
       try { await job((k) => { parts[i] = k; }); } catch (e) { console.warn('media ötürüldü:', e.message); }
       parts[i] = 1;
@@ -96,6 +102,7 @@
     // 3D səhnənin sonradan yaratdığı şəkillər (komanda kartları) də boş qalmasın
     const late = [...document.images].filter((im) => !im.closest('.no3d-pair') && !(im.complete && im.naturalWidth));
     await Promise.all(late.map((im) => photo(im).catch((e) => console.warn('media ötürüldü:', e.message))));
+    try { if (window.__sahne) await Promise.race([window.__sahne.prewarm(), wait(PREWARM_MAX_MS)]); } catch (e) { console.warn('isitmə alınmadı:', e.message); }
     parts.fill(1);
     finish();
   }

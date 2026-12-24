@@ -62,6 +62,7 @@ const LID = [pl(0.02), pl(0.12)], LIGHT = [pl(0.095), pl(0.13)];
 const LAP_IN = [toNew(0.52), pl(0.06)];                  // laptop 02-dən çıxanda əyilmiş halda qalxıb düzəlir (L2)
 const SCREEN = { boot: [pl(0.11), 0], plan: [pl(0.17), pl(0.62)], diet: [dl(0.02), dl(0.5)] };
 const yl = (x) => D1 + x * (Y1 - D1);                    // 04b (70 yemək) daxilində 0..1
+const WALL_FLOW = [toNew(0.78), toNew(0.92)];              // kamera uzaqlaşanda ekran sıraları axmağa başlayır
 const VIDEO_ARM = dl(0.4);                               // videolar divardan ~6 ekran əvvəl yüklənir (A5)
 // Yazı blokları: [görünməyə başlayır, tam, sönməyə başlayır, yox] — ardıcıl bloklar arası ≤ ~40svh yazısız
 const COPY = [
@@ -112,12 +113,12 @@ function addSky() {
 function addFloor() {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, fog: false,
-    uniforms: { cam: { value: new THREE.Vector3() }, col: { value: new THREE.Color(PAL.floor) }, hor: { value: FOG.color } },
+    uniforms: { cam: { value: new THREE.Vector3() }, col: { value: new THREE.Color(PAL.floor) }, hor: { value: FOG.color }, op: { value: 1 } },
     vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying vec3 vW; uniform vec3 cam, col, hor;
+    fragmentShader: `varying vec3 vW; uniform vec3 cam, col, hor; uniform float op;
       void main(){ float d = length(vW - cam);
         vec3 c = mix(col, hor, clamp((d - ${FOG.near.toFixed(1)}) / ${(FOG.far - FOG.near).toFixed(1)}, 0.0, 1.0));
-        gl_FragColor = vec4(c, 0.82); }`,
+        gl_FragColor = vec4(c, 0.82 * op); }`,
   }));
   floor.rotation.x = -Math.PI / 2; floor.position.y = 0.002;
   scene.add(floor);
@@ -202,7 +203,7 @@ function keys(aspect, wall, analiz, plan, dieta, yemek, ekran, netice, panel) {
   const along = (i, drop = 0.5) => ({ pos: dieta.top(i).add(new THREE.Vector3(1.75, 0.2, 0.8)), look: dieta.top(Math.min(i + 2, dieta.count - 1)).add(new THREE.Vector3(0, -drop, 0)), fov });
   // 04b: yeməklərin spiralı — kamera kənardan aşağıdan yuxarı qalxır
   const crane = (y, lookY) => ({ pos: yemek.at(y).add(new THREE.Vector3(4.2, 0, 5.2)), look: yemek.at(lookY), fov });
-  const [h0, h1, wide] = wall.keys(aspect);
+  const [h0, h1, wide, wider] = wall.keys(aspect);
   // Divara yaxınlaşma: kamera qəhrəman ekranın qarşısından gəlir (divarın arxasına keçmir)
   const inward = h0.pos.clone().sub(h0.look).normalize();
   const approach = { pos: h0.look.clone().addScaledVector(inward, 6).add(new THREE.Vector3(0, 0.6, 0)), look: h0.look.clone(), fov: h0.fov };
@@ -214,7 +215,7 @@ function keys(aspect, wall, analiz, plan, dieta, yemek, ekran, netice, panel) {
   const card = (i, extra = 0) => shot(netice.cardCenter(i), 0.75, 1.1, 0.86, 0.56, 0.16, extra);
   const pair = (extra = 0) => shot(R8.clone().add(new THREE.Vector3(0, 0.12, 0)), netice.span, 1.5, 0.92, 0.6, 0.15, extra);
   return [phone, cards, road, frontShot, push(frontShot, 0.3), backShot, push(backShot, 0.3), lapWide, lapOrbit, work(640, -0.16), work(1060, 0.12), send, stackShot, push(stackShot, 0.25), day(0), day(6),
-    work(1080, 0.16), work(680, -0.1), away, along(0), along(31), along(42, 0.9), crane(0.15, 0.4), crane(0.75, 0.7), approach, h0, h1, wide, wide,
+    work(1080, 0.16), work(680, -0.1), away, along(0), along(31), along(42, 0.9), crane(0.15, 0.4), crane(0.75, 0.7), approach, h0, h1, wide, wider,
     ph(0.45, 0.3, 0.5), near(420, 0.12), near(820, -0.1), ph(0.38, 0.12, 0.05), near(1170, 0.12), ph(-0.3, 0.05, -0.05), near(1200, -0.1), ph(0, 0, -0.08),
     pair(0.6), card(0), card(0, -0.1), card(1), card(1, -0.1), pair(), pair(-0.2), pair(-0.32)];
 }
@@ -382,7 +383,7 @@ async function main() {
   };
 
   let cur = progress(), last = performance.now(), fromRect = null;   // fromRect: 3D kartın son ekran yeri (Team)
-  function render3D(t) {
+  function render3D(t, dt) {
     const old = toOld(cur);
     zeng.update(old, t, camera.aspect);
     analiz.update(old, t, camera.aspect);
@@ -396,6 +397,10 @@ async function main() {
     netice.update(rlIn(cur), t);
     // divar: 04-də gizli → 05-də açıq → 06–07-də dumanlı fon (önə çıxan telefon və kartlar)
     wall.setHaze(Math.max(1 - phase(cur, Y1 - 0.012, Y1 + 0.03), 0.75 * phase(cur, B1 - 0.004, ql(0.12)) + 0.13 * phase(cur, Q1, rl(0.1))));
+    wall.update(phase(cur, WALL_FLOW[0], WALL_FLOW[1]), dt);
+    // divar sonsuzdur: açıq olanda döşəmə yox olur ki, aşağıda da videolar davam etsin
+    const op = 1 - phase(cur, Y1 - 0.012, Y1 + 0.03) * (1 - phase(cur, Q1, rl(0.1)));
+    floor.material.uniforms.op.value = op; floor.visible = op > 0.001;
     setCamera(cur, t);
   }
 
@@ -418,10 +423,11 @@ async function main() {
     const u9 = tlIn(cur);
     const onLaptop = cur > SCREEN.boot[0] && cur < SCREEN.diet[0];   // ekrandakı hərəkət kiçik şəkilləri canlı video oynayır
     if (cur > VIDEO_ARM || cur > LAP_IN[0]) wall.arm();
-    wall.setPlaying(!snap && (onLaptop || (cur > Y1 - 0.012 && u9 < komanda.T.dissolve[1])));   // laptop və ya divar/panel kadrda olanda
+    const onWall = cur > Y1 - 0.012 && u9 < komanda.T.dissolve[1];
+    wall.setPlaying(snap ? null : onWall ? 'wall' : onLaptop ? 'laptop' : null);   // laptop və ya divar/panel kadrda olanda
     if (u9 < komanda.T.dissolve[1] + 0.02) {             // Team-də 3D tam örtüləndən sonra çəkmirik
       const t = now / 1000;
-      render3D(t);
+      render3D(t, dt);
       netice.hide(0, phase(u9, ...komanda.T.swap));
       if (u9 > 0) {
         camera.updateMatrixWorld();
@@ -447,7 +453,7 @@ async function main() {
     if (inView) { start(); return; }
     stop();
     frame(performance.now(), true);
-    wall.setPlaying(false);
+    wall.setPlaying(null);
   }, { rootMargin: '0px 0px -1px 0px' }).observe(sceneEl);   // yalnız toxunan kənar sayılmır (hero tam ekrandadırsa dövr dayanır)
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
 
@@ -459,7 +465,21 @@ async function main() {
   await warmUp();
   frame(performance.now(), true);                          // ilk kadr (səhnə hələ aşağıdadırsa da hazır olsun)
   document.body.classList.add('ready');
-  window.__sahne = { renderer, videos: wall.videos, phase, copy: COPY, TOTAL, P: { A1, P1, D1, Y1, B1, Q1, R1 } };
+  /** Pərdə arxasında bütün səhnələr bir dəfə çəkilir: şeyder, şəkil və video ilk istifadədə 0.1–0.4 san ilişmə verirdi. */
+  async function prewarm() {
+    const STOPS = 60, keep = cur;
+    await wall.prime();
+    for (let i = 0; i <= STOPS; i++) {
+      cur = i / STOPS;
+      render3D(performance.now() / 1000, 0);
+      renderer.render(scene, camera);
+      await new Promise((ok) => setTimeout(ok, 0));        // rAF deyil: arxa vərəqdə də bitsin
+    }
+    cur = keep;
+    wall.rest();
+    frame(performance.now(), true);
+  }
+  window.__sahne = { renderer, prewarm, videos: wall.videos, phase, copy: COPY, TOTAL, P: { A1, P1, D1, Y1, B1, Q1, R1 } };
 }
 
 main().catch(fallback);
