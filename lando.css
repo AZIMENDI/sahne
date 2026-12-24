@@ -17,27 +17,37 @@
 .lg-cta:hover { transform: translateY(-1px); box-shadow: 0 10px 24px -10px rgba(156, 124, 20, .8); }
 .lg-cta:active { transform: scale(.98); }
 
-/* ── Açılış keçidi: qara → qızılı → V → pəncərə ── */
+/* ── Açılış keçidi: qara ekran → V → yükləmə xətti → düymə → pəncərə ── */
 /* Pərdə yalnız JS işləyəndə görünür; JS ilişsə belə 9 san sonra özü açılır */
 .lg-intro { display: none; }
 .js .lg-intro { display: block; position: fixed; inset: 0; z-index: 50; pointer-events: none; animation: lg-bail 0s linear 65s forwards; }   /* JS hazır olanda açır (ən gec 60 san); bu yalnız JS ilişəndə ehtiyatdır */
 @keyframes lg-bail { to { visibility: hidden; } }
 html:not(.js) .lg-fig, html:not(.js) .lg-head { opacity: 1 !important; }
-.js .lg-intro { background: #d4af37; }                 /* ilk boyanmadan qızılı: qara yanıb-sönmə yoxdur */
+.js .lg-intro { background: #0b0a07; }                 /* qara fon: xəttin və düymənin işığı görünsün */
 .lg-intro.open { background: none; }
-.lg-intro svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.lg-intro-name { position: absolute; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); text-align: center; color: #16140f;
+.lg-intro #lgIntroSvg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lg-intro-name { position: absolute; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); text-align: center; color: rgba(245, 242, 234, .55);
   font: 700 9.5px/1 Onest, sans-serif; letter-spacing: .32em; transition: opacity .2s ease; }
 .lg-intro.open .lg-intro-name { opacity: 0; }
 #lgHoleG, #lgInkG { transform-box: view-box; }
 .js .lg-intro.done { display: none; }
-/* Yükləmə şkalası: V yazılandan sonra sayt hələ hazır deyilsə V-nin altında görünür; hazır olanda 100%-ə dolub pərdə açılır */
-.lg-intro-load { position: absolute; left: 50%; top: 60%; width: min(150px, 40vw); transform: translateX(-50%); opacity: 0; transition: opacity .35s ease; }
+/* Yükləmə xətti: düymənin ölçüsündə görünməz qutunun alt kənarı, faiz ortasında. Dolanda düyməyə çevrilir (js/acilis-duyme.js) */
+.lg-intro-load { position: absolute; left: calc(50% - 105px); top: calc(50% - 28px); width: 210px; height: 56px; opacity: 0; transition: opacity .35s ease; }
 .lg-intro-load.on { opacity: 1; }
-.lg-intro.open .lg-intro-load { opacity: 0; transition-duration: .15s; }
-.lg-intro-track { height: 2px; border-radius: 2px; background: rgba(22, 20, 15, .2); overflow: hidden; }
-.lg-intro-fill { height: 100%; background: #16140f; transform-origin: 0 50%; transform: scaleX(0); }
-.lg-intro-pct { margin-top: 11px; text-align: center; color: #16140f; font: 700 9.5px/1 Onest, sans-serif; letter-spacing: .32em; font-variant-numeric: tabular-nums; }
+.lg-intro-track { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .13); }
+.lg-intro-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #8c5400, #ffc93c 55%, #fff); transform-origin: 0 50%; transform: scaleX(0);
+  box-shadow: 0 0 9px rgba(255, 201, 60, .75), 0 9px 26px 3px rgba(212, 148, 15, .5); }
+.lg-intro-pct { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #f5f2ea; font: 600 15px/1 Onest, sans-serif; letter-spacing: .06em; font-variant-numeric: tabular-nums; transition: opacity .16s ease; }
+.lg-intro-load.full .lg-intro-pct { opacity: 0; }
+/* Düymənin surəti: ortada yaranır, pərdə açılanda əsl düymənin yerinə enir */
+.lg-go { position: absolute; }
+.lg-go .lg-ghost { bottom: 0; opacity: 0; transform-origin: 50% 100%;
+  box-shadow: 0 0 0 1px rgba(232, 201, 106, .38), 0 0 30px 2px rgba(212, 148, 15, .34); }   /* qara fonda kənarı seçilsin */
+.lg-ghost b { opacity: 0; }
+.lg-write { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; white-space: pre; color: #fff; font: 500 16.5px/1 Onest, sans-serif; letter-spacing: -.01em; }
+.lg-write span { display: inline-block; white-space: pre; opacity: 0; }
+.lg-star { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; fill: #fff; opacity: 0; filter: drop-shadow(0 0 5px #ffc93c) drop-shadow(0 0 12px #d4940f); }
+.lg-lock .av-start:not(.lg-ghost) { opacity: 0 !important; }
 /* Yüklənərkən səhifə sürüşmür: açılanda hər şey hazırdır */
 html.lg-lock, html.lg-lock body { overflow: hidden; overscroll-behavior: none; }
 

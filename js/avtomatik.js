@@ -1,15 +1,18 @@
 // "Panel necə işləyir" düyməsi: basanda səhifə özü sürüşür:
-// tələbələrlə şəkillər → proses → nəticələr (dayanır, kartları vərəqləyir) → rəylər → pulsuz sınaq.
+// mesaj və imza → tələbələrlə şəkillər → proses → nəticələr (dayanır, kartları vərəqləyir) → rəylər → pulsuz sınaq.
 // Sürət yazıya görədir: yazı ekrandaykən oxumağa vaxt çatır, yazısız keçidlər tez keçir.
 // Barmaq, təkər və ya klaviatura avtomatik sürüşməni dayandırır; "Davam et" qaldığı yerdən aparır.
 (() => {
   const $ = (id) => document.getElementById(id);
-  const intro = $('avBasla'), pill = $('avIdare'), veil = $('avPerde');
-  const from = $('lgStory'), body = $('dnSec'), scene = $('scene'), results = $('res'), rail = $('resRail'), reviews = $('rey'), finish = $('sinaq');
-  const parts = [from, body, scene, results, rail, reviews, finish];
-  if (!intro || !pill || !veil || parts.some((el) => !el)) return;
+  const intro = $('avBasla'), pill = $('avIdare');
+  const stage = $('lgStage'), from = $('lgStory'), body = $('dnSec'), scene = $('scene'), results = $('res'), rail = $('resRail'), reviews = $('rey'), finish = $('sinaq');
+  const parts = [stage, from, body, scene, results, rail, reviews, finish];
+  if (!intro || !pill || parts.some((el) => !el)) return;
 
   const FREE = 1.1;                  // yazısız yerdə sürət: saniyədə ekran hündürlüyü
+  const HERO = 0.6;                  // "Vüqardan mesaj", axan yazı, imza
+  const SIGNED = 0.83;               // hero-nun bu payında imza tam yazılıb
+  const HOLD_SIGN = 1.2;             // yazılmış imzaya baxış, saniyə
   const GALLERY = 0.75;              // tələbələrlə şəkillər və videolar
   const RESULTS = 0.85;               // nəticələr və rəylər
   const HOLD_ME = 1.9;               // "Mənim yolum" cütündə dayanma, saniyə
@@ -23,11 +26,18 @@
   const WORDS_PER_SEC = 4.3;         // rahat oxu
   const LOOK = 0.5;                  // yazı tam görünəndən sonra səhnəyə baxmaq üçün əlavə saniyə
   const EASE = 2.5;                  // sürət dəyişməsinin yumşaqlığı
-  const VEIL_MS = 380;
   const KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Escape']);
 
-  let playing = false, raf = 0, last = 0, y = 0, speed = 0, lock = null, slow = null, stops = [], hold = null;
-  const top = (el) => el.getBoundingClientRect().top + scrollY;
+  let playing = false, started = false, raf = 0, last = 0, y = 0, speed = 0, lock = null, slow = null, stops = [], hold = null;
+  // Bölmələrin yeri yadda saxlanır: hər kadrda ölçmək brauzeri səhifəni yenidən hesablamağa məcbur edir
+  let places = new Map();
+  const top = (el) => {
+    if (!places.has(el)) places.set(el, el.getBoundingClientRect().top + scrollY);
+    return places.get(el);
+  };
+  const remeasure = () => { places = new Map(); };
+  new ResizeObserver(remeasure).observe(document.body);
+  addEventListener('resize', remeasure);
   const middle = (el) => top(el) - Math.max(0, (innerHeight - el.offsetHeight) / 2);   // element ekranın ortasında
   const jump = (to) => scrollTo({ top: to, behavior: 'instant' });
 
@@ -42,6 +52,7 @@
     });
   }
   function wanted() {
+    if (y < top(from) - innerHeight) return HERO;
     if (y < top(body) - innerHeight) return GALLERY;
     if (y < top(body) + body.offsetHeight - innerHeight) return BODY;
     if (y < top(scene)) return GAP;
@@ -59,6 +70,7 @@
     rail.scrollTo({ left: cards[i].offsetLeft - cards[0].offsetLeft, behavior: 'smooth' });
   }
   const allStops = () => [
+    { at: () => top(stage) + SIGNED * (stage.offsetHeight - innerHeight), sec: HOLD_SIGN },
     { at: () => middle(results.querySelector('.me')), sec: HOLD_ME },
     { at: () => middle(rail), sec: CARDS * CARD_SEC, each: showCard },
     { at: () => middle(reviews), sec: HOLD_REVIEWS },
@@ -81,7 +93,7 @@
     speed = Math.min(speed, left * BRAKE + 0.03);
     y = Math.min(goal, y + speed * innerHeight * dt);
     jump(y);
-    const start = top(from);
+    const start = top(stage);
     pill.style.setProperty('--p', Math.min(1, Math.max(0, (y - start) / (top(finish) - start))).toFixed(4));
     if (goal - y > 0.5) return;
     if (next.end) { stop(); return; }
@@ -90,7 +102,8 @@
 
   async function play() {
     if (playing) return;
-    playing = true; pill.classList.add('on');
+    playing = started = true; pill.classList.add('on'); showPill();
+    remeasure();
     slow = readingZones(); y = scrollY; speed = 0; hold = null;
     stops = allStops().filter((s) => s.end || s.at() > y - 1);
     last = performance.now();
@@ -103,15 +116,6 @@
     if (lock) { lock.release().catch(() => {}); lock = null; }
   }
 
-  /** Uzaq bölməyə keçid: krem pərdə örtür, yer dəyişir, pərdə açılır (arada qalan ekranlar sürüşmür). */
-  function travel(el, then) {
-    veil.classList.add('on');
-    setTimeout(() => {
-      jump(top(el));
-      requestAnimationFrame(() => { veil.classList.remove('on'); if (then) setTimeout(then, VEIL_MS); });
-    }, VEIL_MS);
-  }
-
   /** İşığın yolu: düymənin kənarı, yuxarı ortadan saat əqrəbi ilə. Eni dilə görə dəyişir, ona görə ölçülür. */
   function track() {
     const w = intro.offsetWidth - 2, h = intro.offsetHeight - 2, r = h / 2;
@@ -121,7 +125,7 @@
   new ResizeObserver(track).observe(intro);
   track();
 
-  intro.addEventListener('click', () => travel(from, play));
+  intro.addEventListener('click', () => play());
   pill.addEventListener('click', () => (playing ? stop() : play()));
   const interrupt = (e) => { if (playing && !pill.contains(e.target)) stop(); };
   addEventListener('wheel', interrupt, { passive: true });
@@ -131,9 +135,10 @@
 
   // İdarə düyməsi göstərişin keçdiyi bölmələrdə görünür
   const seen = new Set();
+  const showPill = () => pill.classList.toggle('show', seen.size > (seen.has(stage) && !started ? 1 : 0));   // hero-da yalnız göstəriş başlayandan sonra
   const io = new IntersectionObserver((es) => {
     es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
-    pill.classList.toggle('show', seen.size > 0);
+    showPill();
   }, { rootMargin: '-50% 0px -50% 0px' });
-  [from, body, scene, $('resOpen'), results, reviews].forEach((el) => el && io.observe(el));
+  [stage, from, body, scene, $('resOpen'), results, reviews].forEach((el) => el && io.observe(el));
 })();

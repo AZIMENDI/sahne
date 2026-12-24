@@ -10,6 +10,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { pacer, pixelRatio, onQuality } from './kadr.js';
 
 const FEET = -1.0;                 // zəminin hündürlüyü
 const FAT_H = 1.86, BB_H = 2.3;    // bodybuilder-in qolu yuxarıdadır, ona görə hündürü odur
@@ -140,10 +141,10 @@ mat3 rotAx(vec3 a, float g) { a = normalize(a + vec3(1e-4)); float s = sin(g), c
 const sec = document.getElementById('dnSec');
 const canvas = document.getElementById('dnGl');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { console.error('dönüşüm: WebGL açılmadı', e); }
 if (!renderer) throw new Error('dönüşüm: WebGL yoxdur');   // bölmə başlıq ilə qalır
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(pixelRatio());
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
 
@@ -346,7 +347,7 @@ function toScreen(v) { v3.copy(v).project(camera); return [(v3.x * 0.5 + 0.5) * 
 
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+  renderer.setPixelRatio(pixelRatio()); renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
   lens.uniforms.uRes.value.set(w, h);
   camera.aspect = w / h; zf = Math.max(1, 0.5 / camera.aspect);
   // telefonda (şaquli) personaj yuxarı çəkilir: aşağıdakı yazının üstünə düşməsin
@@ -354,6 +355,7 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 new ResizeObserver(resize).observe(canvas); resize();
+onQuality(resize);
 
 // Etiket üçün parça seç: istənən hündürlüyə ən yaxın, kənarda olan parça
 function pickShard(h, side) {
@@ -391,7 +393,9 @@ function placeTags(cur) {
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cur = progress(), last = performance.now(), on = false, raf = 0;
 const camPos = new THREE.Vector3();
+const due = pacer();
 function tick(now) {
+  if (!due(now)) { if (on) raf = requestAnimationFrame(tick); return; }
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   cur = reduce ? progress() : cur + (progress() - cur) * (1 - Math.exp(-dt * 6));   // ətalət (igloo: lerp/damp)
   const t = now / 1000;

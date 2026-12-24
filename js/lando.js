@@ -11,12 +11,17 @@
   const NS = 'http://www.w3.org/2000/svg';
   const IMG = 'img/lando/';
 
-  // Bölmə görünəndə rAF dövrü işləyir, çıxanda son kadrı çəkib dayanır
-  function whileSeen(el, tick) {
-    let raf = 0, on = false;
-    const loop = () => { tick(); raf = requestAnimationFrame(loop); };
+  // Bölmə görünəndə rAF dövrü işləyir, çıxanda son kadrı çəkib dayanır.
+  // fps: 120–240 Hz ekranda hər kadrı çəkmək zəif qrafikanı dondurur (js/kadr.js ilə eyni səbəb)
+  function whileSeen(el, tick, fps = 60) {
+    let raf = 0, on = false, next = 0;
+    const gap = 1000 / fps;
+    const loop = (now) => {
+      if (now >= next - 2) { next = Math.max(next, now - gap) + gap; tick(); }
+      raf = requestAnimationFrame(loop);
+    };
     new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && !on) { on = true; loop(); }
+      if (e.isIntersecting && !on) { on = true; loop(performance.now()); }
       else if (!e.isIntersecting && on) { on = false; cancelAnimationFrame(raf); tick(true); }
     }).observe(el);
     tick(true);
@@ -117,9 +122,9 @@
         ptr.ty = h * (0.48 + 0.3 * Math.sin(t * 0.13 + 1.2));
       }
       if (ptr.x < -9000 || snap) { ptr.x = ptr.tx; ptr.y = ptr.ty; }
-      const k = idle ? 0.02 : 0.12;
+      const k = idle ? 0.04 : 0.23;                // 30 kadra görə: saniyədəki sürət 60 kadrdakı ilə eynidir
       ptr.x += (ptr.tx - ptr.x) * k; ptr.y += (ptr.ty - ptr.y) * k;
-      lift += ((reduce ? 0 : idle ? 0.55 : 1) - lift) * 0.05;
+      lift += ((reduce ? 0 : idle ? 0.55 : 1) - lift) * 0.1;
 
       // Hamar əyri: nöqtələrin ortaları arasında kvadrat Bézier (künclər görünmür)
       const f = (v) => v.toFixed(1);
@@ -167,7 +172,7 @@
       ink.setAttribute('d', dInk);
       gold.setAttribute('d', dGold);
     }
-    whileSeen(watchEl, (snap) => draw(performance.now(), snap));
+    whileSeen(watchEl, (snap) => draw(performance.now(), snap), 30);      // yavaş dalğa: 30 kadr kifayətdir
   }
 
   /* ── Hero: tam ekran Vüqar → ortada kart, "Vüqardan mesaj", axan yazı, imza; sonda səhnə rənginə keçid ── */
@@ -339,8 +344,9 @@
   }
 
   /* ── Açılış keçidi (landonorris.com məntiqi) ──
-     Düz qızılı ekran → kiçik V monoqramı ştrix-ştrix yazılır (qalın sol, nazik sağ — "Vugar" serif hərfi kimi)
-     → şəkil hazır olanda V pəncərəyə çevrilir və sürətlə böyüyüb səhifəni açır. */
+     Qara ekran → kiçik V monoqramı ştrix-ştrix yazılır (qalın sol, nazik sağ — "Vugar" serif hərfi kimi)
+     → ortada yükləmə xətti dolur və "Panel necə işləyir" düyməsinə çevrilir (js/acilis-duyme.js)
+     → V pəncərəyə çevrilir və sürətlə böyüyüb səhifəni açır, düymə öz yerinə enir. */
   function intro() {
     const box = $('lgIntro');
     if (!box) return;
@@ -358,7 +364,8 @@
       $('lgIntroSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
       for (const id of ['lgHoleRect', 'lgGoldRect']) { $(id).setAttribute('width', W); $(id).setAttribute('height', H); }
       const s = Math.round(Math.min(64, Math.max(40, Math.min(W, H) * 0.11)));   // telefonda ~43 px, masaüstündə 64 px
-      const x0 = W / 2 - s / 2, y0 = H * 0.47 - s / 2;
+      const btn = window.lgDuyme, spot = btn && btn.place();                    // yükləmə xətti düymənin yerində, ekranın ortasında durur
+      const x0 = W / 2 - s / 2, y0 = spot ? spot.top - s - 22 : H * 0.47 - s / 2;
       $('lgInkL').setAttribute('d', poly(ARM_L, x0, y0, s));
       $('lgInkR').setAttribute('d', poly(ARM_R, x0, y0, s));
       $('lgHoleV').setAttribute('d', poly(ARM_L, x0, y0, s) + ' ' + poly(ARM_R, x0, y0, s));
@@ -392,18 +399,16 @@
       const ox = x0 + 0.33 * s, oy = y0 + 0.45 * s;
       const S = Math.hypot(W, H) * 1.2 / (0.09 * s);
       $('lgHoleG').style.transformOrigin = `${ox}px ${oy}px`;
-      let isDrawn, isReady, loading = false;
+      let isReady = false;
       const drawn = () => {
-        isDrawn = true;
         dispatchEvent(new Event('lg-intro-drawn'));                     // ağır modullar indi başlayır
-        if (isReady) reveal(); else showLoad();
+        showLoad();
       };
-      ready.then(() => { isReady = true; if (isDrawn && !loading) reveal(); });
+      ready.then(() => { isReady = true; });
       // Şkala: həqiqi irəliləyişə yumşaq yaxınlaşır, gözləmədə yavaş-yavaş sürünür (donmuş görünmür), hazır olanda 100%-ə dolur
       function showLoad() {
-        loading = true;
         const el = $('lgLoad'), fill = $('lgLoadFill'), pct = $('lgLoadPct');
-        el.style.top = `${Math.round(y0 + s + 30)}px`;
+        if (spot) btn.put(el, spot);
         el.classList.add('on');
         let shown = 0, last = '', prev = 0;
         const tick = (now) => {
@@ -417,20 +422,25 @@
           if (txt !== last) { last = txt; pct.textContent = txt; }
           fill.style.transform = `scaleX(${shown.toFixed(4)})`;
           if (shown < 1) { requestAnimationFrame(tick); return; }
-          loading = false; reveal();
+          turnIntoButton(el);
         };
         requestAnimationFrame(tick);
       }
-      function reveal() {
-        setTimeout(() => {                                               // yazılmış V bir an dayansın
-          $('lgGoldRect').setAttribute('opacity', '1');                    // eyni kadrda: düz fon → V deşikli fon
-          $('lgInkG').style.visibility = 'hidden';
-          box.classList.add('open');
-          start();
-          const anim = $('lgHoleG').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.18 }, { transform: `scale(${S.toFixed(0)})` }],
-            { duration: 820, easing: 'cubic-bezier(.7,0,.16,1)', fill: 'forwards' });
-          anim.onfinish = finish;
-        }, 260);
+      async function turnIntoButton(line) {
+        line.classList.add('full');                                      // faiz sönür, yerinə yazı gəlir
+        let land = null;
+        try { land = spot && await btn.write(box, line); } catch (e) { console.error('açılış düyməsi:', e); }   // düymə alınmasa da sayt açılsın
+        reveal(land);
+      }
+      function reveal(land) {
+        $('lgGoldRect').setAttribute('opacity', '1');                    // eyni kadrda: düz fon → V deşikli fon
+        $('lgInkG').style.visibility = 'hidden';
+        box.classList.add('open');
+        start();
+        const OPEN = { duration: 820, easing: 'cubic-bezier(.7,0,.16,1)', fill: 'forwards' };
+        const anim = $('lgHoleG').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.18 }, { transform: `scale(${S.toFixed(0)})` }],
+          OPEN);
+        Promise.all([anim.finished, land && land(OPEN.duration, OPEN.easing)]).finally(finish);
       }
     }
     // Pərdə hero şəkli VƏ bütün sayt (hər iki 3D səhnə, modellər, shader-lər, şəkillər və videolar) hazır olanda açılır: sonra scroll donmadan gedir.

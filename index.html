@@ -99,7 +99,7 @@
 </head>
 <body>
 
-<!-- Açılış keçidi (landonorris.com məntiqi): düz qızılı ekran → kiçik V monoqramı ştrix-ştrix yazılır → V pəncərəyə çevrilib sürətlə böyüyür -->
+<!-- Açılış keçidi (landonorris.com məntiqi): qara ekran → V monoqramı yazılır → yükləmə xətti "Panel necə işləyir" düyməsinə çevrilir → V pəncərə olub böyüyür -->
 <div class="lg-intro" id="lgIntro" aria-hidden="true">
   <svg id="lgIntroSvg">
     <defs>
@@ -110,8 +110,8 @@
       <mask id="lgDrawL" maskUnits="userSpaceOnUse"><path id="lgDrawLP" fill="none" stroke="#fff"/></mask>
       <mask id="lgDrawR" maskUnits="userSpaceOnUse"><path id="lgDrawRP" fill="none" stroke="#fff"/></mask>
     </defs>
-    <rect id="lgGoldRect" x="0" y="0" fill="#d4af37" mask="url(#lgHole)" opacity="0"/>
-    <g id="lgInkG"><path id="lgInkL" fill="#16140f" mask="url(#lgDrawL)"/><path id="lgInkR" fill="#16140f" mask="url(#lgDrawR)"/></g>
+    <rect id="lgGoldRect" x="0" y="0" fill="#0b0a07" mask="url(#lgHole)" opacity="0"/>
+    <g id="lgInkG"><path id="lgInkL" fill="#d4af37" mask="url(#lgDrawL)"/><path id="lgInkR" fill="#d4af37" mask="url(#lgDrawR)"/></g>
   </svg>
   <p class="lg-intro-name" lang="en">VUGAR AZIMANDI</p>
   <div class="lg-intro-load" id="lgLoad"><div class="lg-intro-track"><div class="lg-intro-fill" id="lgLoadFill"></div></div><p class="lg-intro-pct" id="lgLoadPct">0%</p></div>
@@ -126,7 +126,6 @@
   <i class="av-ring"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></i>
   <span class="go">Avtomatik izlə</span><span class="stop">Dayandır</span>
 </button>
-<div class="av-veil" id="avPerde" aria-hidden="true"></div>
 
 <!-- Hero: Vugar tam ekranda → scroll ilə karta çevrilir, "Vüqardan mesaj", axan yazı, imza; sonda səhnənin səma rənginə keçir -->
 <section class="lg-stage" id="lgStage" data-tone="light" aria-label="Vugar Azimandi">
@@ -520,6 +519,7 @@
 <!-- Lando skriptləri adi (defer-siz) skriptdir: DOM artıq hazırdır və three.js modulu gec gəlsə də açılış gözləmir -->
 <script src="img/lando/imza2.js"></script>
 <script src="js/yukle.js"></script>
+<script src="js/acilis-duyme.js"></script>
 <script src="js/lando.js"></script>
 <script src="js/avtomatik.js"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { clamp, fitDistance, lerp, loadImage, phase, smooth, setStyle, motion, PAL, FOG } from './util.js';
+import { pacer, pixelRatio, onQuality } from './kadr.js';
 import { buildWall } from './divar.js';
 import { buildZeng, CARD, slots } from './zeng.js';
 import { buildAnaliz } from './analiz.js';
@@ -341,7 +342,7 @@ async function main() {
   let K = null, posCurve = null, lookCurve = null;
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    const pr = Math.min(window.devicePixelRatio || 1, 2);
+    const pr = pixelRatio();
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     dust.uniforms.pr.value = pr;
@@ -434,7 +435,8 @@ async function main() {
 
   // Dövr yalnız səhnə ekrandadırsa işləyir (A9/M12); çıxanda son kadr yazılır, girəndə dt sıfırlanır.
   let running = false, raf = 0, inView = false;
-  const loop = (now) => { if (!running) return; frame(now); raf = requestAnimationFrame(loop); };
+  const due = pacer();
+  const loop = (now) => { if (!running) return; if (due(now)) frame(now); raf = requestAnimationFrame(loop); };
   const start = () => {
     if (running || !inView || document.hidden) return;
     running = true; last = performance.now(); raf = requestAnimationFrame(loop);
@@ -450,6 +452,7 @@ async function main() {
   document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
 
   addEventListener('resize', resize);
+  onQuality(resize);
   addEventListener('touchstart', wall.retry, { passive: true });   // iOS enerji rejimi: jestlə yenidən oynat
   resize();
   // Shader-lər arxa planda yığılır (KHR_parallel_shader_compile): ilk kadr bütün səhifəni 1–2 san dondurmur
