@@ -11,13 +11,14 @@ export const RES = [
   { id: 'client18', months: 2, kg: -11 }, { id: 'client3', months: 1, kg: 10 }, { id: 'client4', kg: 20 },
   { id: 'client7', months: 2 }, { id: 'client2', months: 1, kg: 7 }, { id: 'client13', months: 2 },
   { id: 'kenan', months: 3 }, { id: 'client5', months: 2 }, { id: 'client10', months: 1, view: 'Öndən' },
-  { id: 'client11', months: 1, view: 'Kürəkdən' }, { id: 'client6', months: 1 }, { id: 'client12', months: 1 },
-  { id: 'client14', months: 6 },
+  { id: 'client11', months: 1, view: 'Kürəkdən' }, { id: 'client6', months: 1 }, { id: 'client12-2', months: 1 },
+  { id: 'client14-2', months: 6 },
 ];
 
 const kgText = (kg) => (kg > 0 ? `+${kg} kq` : `−${Math.abs(kg)} kq`);
 const sub = (r) => (r.kg ? (r.months ? `${r.months} aylıq nəticə` : 'kütlə artımı') : r.video ? 'kompleks dəyişim' : 'nəticə');
 const altText = (r) => [r.months && `${r.months} aylıq nəticə`, r.kg && kgText(r.kg), r.view].filter(Boolean).join(', ');
+const EDGE = 24;                   // xətt kənara bu qədər (%) yaxındırsa, axıra qədər gedir
 const CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 7 4.5 12l5 5M14.5 7l5 5-5 5"/></svg>';
 
 function statHtml(r) {
@@ -134,7 +135,10 @@ function wire(c) {
     if (hold) { if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < 60) return; hold = null; }
     user(); to(clamp(pct(e), 0, 100), 20);
   });
-  const up = (e) => { if (drag && e.pointerId === drag.id) { drag = null; box.classList.remove('drag'); } };
+  const up = (e) => { if (drag && e.pointerId === drag.id) {
+    if (drag.on && goal < EDGE) to(0); else if (drag.on && goal > 100 - EDGE) to(100);   // kənara yaxın buraxılanda şəkil yarımçıq qalmasın
+    drag = null; box.classList.remove('drag');
+  } };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
   box.addEventListener('pointerleave', () => { hold = null; });
   // Qısa toxunuş (çəkmədən): xətt toxunulan yerə yumşaq gedir

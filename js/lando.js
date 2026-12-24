@@ -433,7 +433,7 @@
         }, 260);
       }
     }
-    // Pərdə hero şəkli VƏ bütün sayt (hər iki 3D səhnə, modellər, shader-lər) hazır olanda açılır: sonra scroll donmadan gedir.
+    // Pərdə hero şəkli VƏ bütün sayt (hər iki 3D səhnə, modellər, shader-lər, şəkillər və videolar) hazır olanda açılır: sonra scroll donmadan gedir.
     // Yalnız internet tam kəsiləndə ilişib qalmasın deyə 60 san ehtiyat var.
     let imgOk, siteOk, siteK = 0, imgDone = false;
     const img = new Promise((r) => { imgOk = r; });
@@ -441,28 +441,11 @@
     const im = new Image(); im.onload = im.onerror = () => { imgDone = true; imgOk(); }; im.src = `${IMG}vuqar_gold_cutout.webp`;
     addEventListener('sahne-load', (e) => { siteK = Math.max(siteK, e.detail); });
     addEventListener('sahne-ready', () => siteOk(), { once: true });
-    const progress = () => (imgDone ? 0.1 : 0) + 0.9 * siteK;
-    const ready = Promise.race([Promise.all([img, site]), new Promise((r) => setTimeout(r, 60000))]);
+    const medya = window.__medya;                          // js/yukle.js: şəkillər və videolar
+    const progress = () => (imgDone ? 0.1 : 0) + 0.45 * siteK + 0.45 * medya.progress();
+    const ready = Promise.race([Promise.all([img, site, medya.ready]), new Promise((r) => setTimeout(r, 60000))]);
     run();                                                     // skript body-nin sonundadır: SVG artıq DOM-dadır, modulları gözləmirik
   }
-
-  /* ── Şəkilləri qabaqcadan yüklə: pərdə açılandan sonra, səhifədəki sıra ilə, eyni anda ən çox 3 ədəd.
-     Brauzerin öz "lazy" yükləməsi kart ekrana çatanda başlayır; zəif şəbəkədə boş qutu görünürdü. ── */
-  function warmImages() {
-    if (navigator.connection && navigator.connection.saveData) return;   // istifadəçi trafikə qənaət rejimindədir
-    const AT_ONCE = 3;
-    const queue = [...document.querySelectorAll('#lgGallery img[loading=lazy], #res img[loading=lazy]')];
-    const next = () => {
-      const im = queue.shift();
-      if (!im) return;
-      if (im.complete && im.naturalWidth) { next(); return; }
-      im.addEventListener('load', next, { once: true });
-      im.addEventListener('error', next, { once: true });
-      im.loading = 'eager';
-    };
-    for (let i = 0; i < AT_ONCE; i++) next();
-  }
-  addEventListener('sahne-ready', warmImages, { once: true });
 
   window.lgTopo = topo;              // kalkulyator kartı da eyni xətləri işlədir (js/hesab.js)
   // Açılış birinci işə düşür: başqa hissədə xəta olsa da qara pərdə açılsın
