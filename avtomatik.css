@@ -1,0 +1,26 @@
+/* "Sistem necə işləyir": hero düyməsi, idarə düyməsi və keçid pərdəsi (js/avtomatik.js) */
+.av-start { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 12px;
+  padding: 8px 22px 8px 8px; border: 0; border-radius: 999px; background: rgba(20, 18, 13, .84); color: #f5f2ea; cursor: pointer; white-space: nowrap;
+  font: 600 14.5px/1 Onest, sans-serif; box-shadow: 0 0 0 1px rgba(232, 201, 106, .4), 0 18px 36px -16px rgba(0, 0, 0, .65);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background .25s ease, scale .2s ease; }
+.av-start:hover { background: #14120d; }
+.av-start:active, .av-ctl:active { scale: .97; }
+.av-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #d4af37; color: #14120d; }
+.av-ico svg { display: block; width: 15px; height: 15px; fill: currentColor; }
+.av-ctl { --p: 0; position: fixed; z-index: 40; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px 0 6px;
+  border: 0; border-radius: 999px; background: rgba(20, 18, 13, .86); color: #f5f2ea; cursor: pointer; font: 600 13px/1 Onest, sans-serif; white-space: nowrap;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transform: translateY(-8px);
+  transition: opacity .3s ease, transform .3s ease, visibility 0s .3s, scale .2s ease; }
+.av-ctl.show { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease, transform .3s ease, visibility 0s, scale .2s ease; }
+/* Halqa: prosesin neçə faizi keçilib */
+.av-ring { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #f5f2ea;
+  background: radial-gradient(closest-side, #1b1913 86%, transparent 88%), conic-gradient(#d4af37 calc(var(--p) * 360deg), rgba(255, 255, 255, .18) 0); }
+.av-ring svg { width: 12px; height: 12px; fill: currentColor; }
+.av-ctl .stop, .av-ctl.on .go { display: none; }
+.av-ctl.on .stop { display: block; }
+.av-start:focus-visible, .av-ctl:focus-visible { outline: 2px solid #d4af37; outline-offset: 3px; }
+.av-veil { position: fixed; inset: 0; z-index: 60; background: var(--scene-sky, #E7DCCA); opacity: 0; pointer-events: none; transition: opacity .36s ease; }
+.av-veil.on { opacity: 1; pointer-events: auto; }
+@media (max-height: 620px) { .av-start { bottom: 66px; } }
+/* Yuxarı sürüşəndə başlıq zolağı qayıdır: düymə onun altına düşür */
+.lg-bar:not(.hide) ~ .av-ctl { top: 68px; }

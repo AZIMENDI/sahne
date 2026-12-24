@@ -91,6 +91,7 @@
 </style>
 <link rel="stylesheet" href="bolmeler.css">
 <link rel="stylesheet" href="sonra.css">
+<link rel="stylesheet" href="avtomatik.css">
 <link rel="stylesheet" href="hesab.css">
 <link rel="stylesheet" href="lando.css">
 <link rel="stylesheet" href="donusum.css">
@@ -120,6 +121,12 @@
   <a class="lg-brand" href="#lgStage" lang="en">AZIMANDI</a>
   <a class="lg-cta" href="https://azimandi.com/register?plan=TRIAL">Pulsuz sına</a>
 </header>
+<!-- Proses hissəsini özü sürüşdürən idarə (js/avtomatik.js) -->
+<button class="av-ctl" id="avIdare" type="button">
+  <i class="av-ring"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="stop" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></i>
+  <span class="go">Avtomatik izlə</span><span class="stop">Dayandır</span>
+</button>
+<div class="av-veil" id="avPerde" aria-hidden="true"></div>
 
 <!-- Hero: Vugar tam ekranda → scroll ilə karta çevrilir, "Vüqardan mesaj", axan yazı, imza; sonda səhnənin səma rənginə keçir -->
 <section class="lg-stage" id="lgStage" data-tone="light" aria-label="Vugar Azimandi">
@@ -152,6 +159,7 @@
       <defs><mask id="lgInk" maskUnits="userSpaceOnUse"><g id="lgPen" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="38"></g></mask></defs>
       <image id="lgSigImg" href="img/lando/imza_gold.png" x="0" y="0" mask="url(#lgInk)"/>
     </svg>
+    <button class="av-start" id="avBasla" type="button"><i class="av-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></i><span>Sistem necə işləyir</span></button>
     <p class="lg-hint" id="lgHint">Aşağı sürüşdür</p>
   </div>
 </section>
@@ -512,6 +520,7 @@
 <!-- Lando skriptləri adi (defer-siz) skriptdir: DOM artıq hazırdır və three.js modulu gec gəlsə də açılış gözləmir -->
 <script src="img/lando/imza2.js"></script>
 <script src="js/lando.js"></script>
+<script src="js/avtomatik.js"></script>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="js/sonra.js"><link rel="modulepreload" href="js/hesab.js"><link rel="modulepreload" href="js/donusum.js">
 <script type="module">

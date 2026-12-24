@@ -174,7 +174,7 @@
   function hero() {
     const stage = $('lgStage');
     if (!stage) return;
-    const sticky = stage.querySelector('.lg-sticky'), frame = $('lgFrame'), head = $('lgHead'), hint = $('lgHint');
+    const sticky = stage.querySelector('.lg-sticky'), frame = $('lgFrame'), head = $('lgHead'), hint = $('lgHint'), guide = $('avBasla');
     const msg = $('lgMsg'), marquee = $('lgMarquee'), sig = $('lgSig'), topoBg = stage.querySelector('.lg-topo');
     liveTopo($('lgTopoHero'), stage);
     const PHRASES = ['Hər kəs məşq etdirə bilər.', 'Amma hər kəs mentor ola bilməz.'];
@@ -214,6 +214,8 @@
       frame.style.opacity = String(1 - o);
       head.style.opacity = String(1 - range(p, 0.1, 0.18));
       hint.style.opacity = String(1 - range(p, 0, 0.04));
+      const g = 1 - range(p, 0.03, 0.09);                // düymə hint-dən bir az gec sönür: ilk toxunuşda qaçmasın
+      guide.style.opacity = String(g); guide.style.visibility = g > 0.02 ? 'visible' : 'hidden';
       const m = easeInOut(range(p, ...T.msg)) * (1 - o);
       msg.style.opacity = String(m);
       msg.style.transform = `translateY(${lerp(14, 0, m)}px)`;
