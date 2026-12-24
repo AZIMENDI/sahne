@@ -1,12 +1,24 @@
-/* "Sistem necə işləyir": hero düyməsi, idarə düyməsi və keçid pərdəsi (js/avtomatik.js) */
-.av-start { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 12px;
-  padding: 8px 22px 8px 8px; border: 0; border-radius: 999px; background: rgba(20, 18, 13, .84); color: #f5f2ea; cursor: pointer; white-space: nowrap;
-  font: 600 14.5px/1 Onest, sans-serif; box-shadow: 0 0 0 1px rgba(232, 201, 106, .4), 0 18px 36px -16px rgba(0, 0, 0, .65);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background .25s ease, scale .2s ease; }
-.av-start:hover { background: #14120d; }
+/* "Panel necə işləyir": hero düyməsi, idarə düyməsi və keçid pərdəsi (js/avtomatik.js) */
+.av-start { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); isolation: isolate; display: grid; place-items: center;
+  height: 56px; padding: 0 34px; border: 0; border-radius: 999px; background: #000; color: #fff; cursor: pointer; white-space: nowrap;
+  font: 500 16.5px/1 Onest, sans-serif; letter-spacing: -.01em; box-shadow: 0 0 5px rgba(0, 0, 0, .5), 0 16px 34px -14px rgba(0, 0, 0, .6);
+  transition: scale .2s ease; }
+.av-start b { position: relative; font-weight: inherit; }
+/* Kənarda dövr edən işıq: eyni iki ləkə iki dəfə çəkilir — bulanıq (çölə yayılan parıltı) və iti (nazik xətt); qara üz ortanı örtür */
+.av-halo, .av-edge, .av-face { position: absolute; border-radius: inherit; pointer-events: none; }
+.av-halo { inset: -2px; overflow: visible; filter: blur(7px); opacity: .85; }
+.av-halo u, .av-edge { overflow: hidden; }
+.av-halo u { position: absolute; inset: 0; border-radius: inherit; }
+.av-edge { inset: 1px; }
+.av-face { inset: 2.75px; background: #000; }
+.av-start i { position: absolute; left: 0; top: 0; offset-path: var(--track); offset-rotate: auto; offset-distance: 0%; }
+.av-start i.g { width: 150px; height: 46px; background: radial-gradient(closest-side, #ffc93c 0, #d4940f 45%, rgba(140, 84, 0, .55) 72%, transparent); animation: av-gold 5.6s infinite; }
+.av-start i.w { width: 84px; height: 30px; background: radial-gradient(closest-side, #fff 0, #fff 38%, rgba(255, 236, 184, .8) 62%, transparent); animation: av-white 5.6s infinite; }
+/* İki dövrə, sonra yuxarıda dincəlir. Qızılı qabaqda gedir, ağ ona çatır */
+@keyframes av-gold { 0%, 8% { offset-distance: 0%; animation-timing-function: cubic-bezier(.45, 0, .3, 1); } 48% { offset-distance: 112%; animation-timing-function: cubic-bezier(.5, 0, .3, 1); } 88%, 100% { offset-distance: 200%; } }
+@keyframes av-white { 0%, 14% { offset-distance: 0%; animation-timing-function: cubic-bezier(.5, 0, .4, 1); } 54% { offset-distance: 100%; animation-timing-function: cubic-bezier(.5, 0, .3, 1); } 92%, 100% { offset-distance: 200%; } }
+@media (prefers-reduced-motion: reduce) { .av-start i { animation: none; } }
 .av-start:active, .av-ctl:active { scale: .97; }
-.av-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #d4af37; color: #14120d; }
-.av-ico svg { display: block; width: 15px; height: 15px; fill: currentColor; }
 .av-ctl { --p: 0; position: fixed; z-index: 40; right: 14px; top: 14px; display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px 0 6px;
   border: 0; border-radius: 999px; background: rgba(20, 18, 13, .86); color: #f5f2ea; cursor: pointer; font: 600 13px/1 Onest, sans-serif; white-space: nowrap;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transform: translateY(-8px);
@@ -21,6 +33,6 @@
 .av-start:focus-visible, .av-ctl:focus-visible { outline: 2px solid #d4af37; outline-offset: 3px; }
 .av-veil { position: fixed; inset: 0; z-index: 60; background: var(--scene-sky, #E7DCCA); opacity: 0; pointer-events: none; transition: opacity .36s ease; }
 .av-veil.on { opacity: 1; pointer-events: auto; }
-@media (max-height: 620px) { .av-start { bottom: 66px; } }
+@media (max-height: 620px) { .av-start { bottom: 62px; } }
 /* Yuxarı sürüşəndə başlıq zolağı qayıdır: düymə onun altına düşür */
 .lg-bar:not(.hide) ~ .av-ctl { top: 68px; }

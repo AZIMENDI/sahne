@@ -1,4 +1,4 @@
-// "Sistem necə işləyir" düyməsi: basanda səhifə proses hissəsinə keçir və özü sürüşür.
+// "Panel necə işləyir" düyməsi: basanda səhifə proses hissəsinə keçir və özü sürüşür.
 // Sürət yazıya görədir: yazı ekrandaykən oxumağa vaxt çatır, yazısız keçidlər tez keçir.
 // Barmaq, təkər və ya klaviatura avtomatik sürüşməni dayandırır; "Davam et" qaldığı yerdən aparır.
 (() => {
@@ -74,6 +74,15 @@
       requestAnimationFrame(() => { veil.classList.remove('on'); if (then) setTimeout(then, VEIL_MS); });
     }, VEIL_MS);
   }
+
+  /** İşığın yolu: düymənin kənarı, yuxarı ortadan saat əqrəbi ilə. Eni dilə görə dəyişir, ona görə ölçülür. */
+  function track() {
+    const w = intro.offsetWidth - 2, h = intro.offsetHeight - 2, r = h / 2;
+    if (w <= h) return;
+    intro.style.setProperty('--track', `path("M${w / 2} 0H${w - r}A${r} ${r} 0 0 1 ${w - r} ${h}H${r}A${r} ${r} 0 0 1 ${r} 0Z")`);
+  }
+  new ResizeObserver(track).observe(intro);
+  track();
 
   intro.addEventListener('click', () => travel(from, play));
   pill.addEventListener('click', () => (playing ? stop() : play()));
