@@ -50,7 +50,7 @@ export function buildWall(scene, meta, mediaBase) {
   const angleOf = (c) => (c - (cols - 1) / 2) * (SCREEN.w + GAP) / radius;
 
   const atlasVideos = Array.from({ length: meta.atlases }, (_, i) => makeVideo(`${mediaBase}/atlas${i}.mp4`));
-  const heroVideo = makeVideo(`${mediaBase}/hero2.mp4`);
+  const heroVideo = makeVideo(`${mediaBase}/hero3.mp4`);
   const atlasTex = atlasVideos.map(videoTexture);
   const heroTex = videoTexture(heroVideo);
 

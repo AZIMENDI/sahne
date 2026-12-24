@@ -1,7 +1,7 @@
 // 06 — Panel: tələbənin telefonu, canlı. Ekran canvas-da çəkilir (panel-ekran.js):
-// ana səhifə → "Pull A" kartına toxunuş → məşq ekranı → videoya toxunuş: video ekrandan 3D çıxıb oynayır →
+// ana səhifə → "Push A" kartına toxunuş → məşq ekranı → videoya toxunuş: video ekrandan 3D çıxıb oynayır →
 // setlər bir-bir "SETİ BİTİR" → hər setdən sonra istirahət pəncərəsi ekrandan qalxır, taymer sayır →
-// "Pull A tamamlandı". Hər addımda qızılı 3D ikon ekrandan uçub telefonun yanında asılır.
+// "Push A tamamlandı". Hər addımda qızılı 3D ikon ekrandan uçub telefonun yanında asılır.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loadPhone, SCREEN_PX } from './telefon.js';

@@ -1,5 +1,5 @@
 // 06 — Telefondakı panelin ekranları (canvas): real paneldəki tünd dizayn, Ceyhunun planı ilə.
-// Ana səhifə → 2-ci gün Pull A məşqi → setlər; ayrıca istirahət pəncərəsi və 3D ikonların üzləri.
+// Ana səhifə → 1-ci gün Push A məşqi → setlər; ayrıca istirahət pəncərəsi və 3D ikonların üzləri.
 // Rəqəmlər yalnız plandan (set × təkrar) və bazadakı dietadan; çəki və nəticə uydurmuruq.
 import { PAL } from './util.js';
 import { DIETS } from './dieta-data.js';
@@ -8,15 +8,15 @@ export const BG = '#0b0b0a';
 const CARD = '#171612', LINE = 'rgba(255,255,255,.07)', MUTED = 'rgba(255,255,255,.55)', SOFT = 'rgba(255,255,255,.08)';
 const font = (w, s) => `${w} ${s}px Onest`;
 
-// Pull A (ekran.js-dəki planla eyni): hərəkət, alt yazı, set, atlas kafeli
-export const DAY = { t: '2-ci gün — Pull A', s: 'Kürək · Biceps' };
+// Push A (ekran.js-dəki planla eyni): hərəkət, alt yazı, set, atlas kafeli
+export const DAY = { t: '1-ci gün — Push A', s: 'Sinə · Çiyin · Triceps' };
 export const MOVES = [
-  { n: 'Lat pulldown', s: 'Kürək · trenajor', sets: '4 set × 8–10', tile: 5 },
-  { n: 'Seated cable row', s: 'Kürək · kabel', sets: '3 set × 10–12', tile: 6 },
-  { n: 'Dumbbell curl', s: 'Biceps · dumbbell', sets: '4 set × 12–15', tile: 10 },
-  { n: 'Barbell curl', s: 'Biceps · ştanq', sets: '3 set × 12–15', tile: 8 },            // ekranda oynayan video budur (media/hero2.mp4)
+  { n: 'Incline dumbbell press', s: 'Sinə · dumbbell', sets: '4 set × 8–10', tile: 0 },
+  { n: 'Dumbbell shoulder press', s: 'Çiyin · dumbbell', sets: '3 set × 10–12', tile: 1 },
+  { n: 'Lateral raise', s: 'Çiyin · dumbbell', sets: '4 set × 12–15', tile: 2 },
+  { n: 'Triceps pushdown', s: 'Triceps · kabel', sets: '3 set × 12–15', tile: 3 },   // ekranda oynayan video budur (media/hero3.mp4)
 ];
-const DIET = DIETS[2];                                       // Ceyhunun yağ yandırma 2-ci günü (baza)
+const DIET = DIETS[1];                                       // Ceyhunun yağ yandırma 1-ci günü (baza)
 
 // Ekran yerləri (720 px enində canvas): kamera və 3D hissələr də bunlardan istifadə edir
 export const UI = {
@@ -32,6 +32,11 @@ function rr(c, x, y, w, h, r, fill, stroke) {
 function text(c, s, x, y, f, color, align = 'left', spacing = 0) {
   c.font = f; c.fillStyle = color; c.textAlign = align; c.letterSpacing = `${spacing}px`;
   c.fillText(s, x, y); c.letterSpacing = '0px'; c.textAlign = 'left';
+}
+/** Yazı ayrılan enə sığmırsa şrift kiçilir (tərcümələr uzun ola bilir). */
+function textFit(c, s, x, y, maxW, weight, size, color) {
+  c.font = font(weight, size);
+  text(c, s, x, y, font(weight, Math.floor(size * Math.min(1, maxW / c.measureText(s).width))), color);
 }
 function check(c, x, y, s, color = BG) {
   c.strokeStyle = color; c.lineWidth = s * 0.16; c.lineCap = 'round'; c.lineJoin = 'round';
@@ -68,13 +73,13 @@ export function drawHome(c, W, H, { atlas, tap }) {
   const tc = UI.todayCard;
   rr(c, tc.x, tc.y, tc.w, tc.h, 34, '#1d1a12', 'rgba(212,175,55,.35)');
   text(c, 'BU GÜNÜN MƏŞQİ', tc.x + 36, tc.y + 62, font(500, 22), PAL.gold, 'left', 4);
-  text(c, 'Pull A', tc.x + 36, tc.y + 140, font(600, 70), '#fff', 'left', -2);
-  text(c, `${DAY.s} · 4 hərəkət · 14 set`, tc.x + 36, tc.y + 196, font(400, 26), MUTED);
+  text(c, 'Push A', tc.x + 36, tc.y + 140, font(600, 70), '#fff', 'left', -2);
+  textFit(c, `${DAY.s} · 4 hərəkət · 14 set`, tc.x + 36, tc.y + 196, tc.w - 72, 400, 26, MUTED);
   rr(c, tc.x + tc.w - 120, tc.y + 90, 84, 84, 42, PAL.gold); glyph(c, 'arrow', tc.x + tc.w - 78, tc.y + 132, 34, BG, 4);
   text(c, 'Bu həftə', 40, UI.week.y - 18, font(500, 28), '#fff');
   ['B.e', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş', 'B'].forEach((d, i) => {
     const x = 40 + i * 92, y = UI.week.y;
-    const today = i === 1, train = i < 5;
+    const today = i === 0, train = i < 5;
     rr(c, x, y, 80, 100, 24, today ? 'rgba(212,175,55,.14)' : CARD, today ? PAL.gold : LINE);
     text(c, d, x + 40, y + 40, font(500, 22), today ? PAL.gold : MUTED, 'center');
     c.fillStyle = train ? (today ? PAL.gold : 'rgba(255,255,255,.4)') : 'rgba(255,255,255,.12)';
@@ -84,7 +89,7 @@ export function drawHome(c, W, H, { atlas, tap }) {
   rr(c, 36, ly, 648, 250, 30, CARD, LINE);
   text(c, 'Video kitabxana', 72, ly + 60, font(500, 30), '#fff');
   text(c, 'Hər hərəkətin videosu', 72, ly + 98, font(400, 24), MUTED);
-  [5, 6, 10, 8].forEach((k, i) => tile(c, atlas, k, 72 + i * 150, ly + 126, 138, 88, 14));
+  [0, 1, 2, 3].forEach((k, i) => tile(c, atlas, k, 72 + i * 150, ly + 126, 138, 88, 14));
   const dy = UI.diet.y;
   rr(c, 36, dy, 648, 210, 30, CARD, LINE);
   text(c, 'Bu günün dietası', 72, dy + 60, font(500, 30), '#fff');
@@ -105,7 +110,8 @@ function drawSets(c, W, done, finished) {
     rr(c, 62, y + 20, 92, 38, 19, ok || cur ? 'rgba(212,175,55,.18)' : SOFT);
     text(c, `Set ${k + 1}`, 108, y + 47, font(600, 22), ok || cur ? PAL.gold : MUTED, 'center');
     text(c, '12–15 təkrar', 180, y + 48, font(500, 25), '#fff');
-    text(c, 'İstirahət 90 san', 370, y + 48, font(400, 22), MUTED);
+    const restX = Math.max(370, 180 + c.measureText('12–15 təkrar').width + 18);   // tərcümədə yazı uzundur: üst-üstə düşməsin
+    text(c, 'İstirahət 90 san', restX, y + 48, font(400, 22), MUTED);
     if (ok) { rr(c, W - 106, y + 19, 40, 40, 20, PAL.gold); check(c, W - 86, y + 39, 24); }
     else rr(c, W - 106, y + 19, 40, 40, 20, null, 'rgba(255,255,255,.25)');
   }
@@ -151,9 +157,9 @@ function drawDone(c, W, H, a) {
   c.globalAlpha = a;
   rr(c, 60, y, W - 120, 520, 44, '#1a1813', PAL.gold);
   rr(c, W / 2 - 70, y + 60, 140, 140, 70, PAL.gold); check(c, W / 2, y + 130, 80);
-  text(c, 'Pull A tamamlandı', W / 2, y + 290, font(600, 44), '#fff', 'center', -1);
+  text(c, 'Push A tamamlandı', W / 2, y + 290, font(600, 44), '#fff', 'center', -1);
   text(c, '4 / 4 hərəkət · 14 set', W / 2, y + 346, font(400, 28), MUTED, 'center');
-  rr(c, 120, y + 400, W - 240, 76, 38, SOFT); text(c, 'Sabah: Ayaq + qarın', W / 2, y + 449, font(500, 26), PAL.gold, 'center');
+  rr(c, 120, y + 400, W - 240, 76, 38, SOFT); text(c, 'Sabah: Pull A', W / 2, y + 449, font(500, 26), PAL.gold, 'center');
   c.globalAlpha = 1;
 }
 
