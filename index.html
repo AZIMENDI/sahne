@@ -537,16 +537,33 @@
     const mo = new MutationObserver(() => { if (ok()) { mo.disconnect(); r(); } });
     mo.observe(b, { attributes: true, attributeFilter: ['class'] });
   });
+  // 3D-nin bir hissəsi gəlməyibsə (şəbəkə kəsilib) sayt yarımçıq açılmır: səhifə yenidən yüklənir, gələn fayllar keşdən oxunur.
+  // Ən çox 3 dəfə; WebGL olmayan cihazda heç vaxt — orada statik görünüş normaldır.
+  const TRIES = 3, KEY = 'sahne-cehd';
+  const store = (() => { try { return sessionStorage; } catch { return null; } })();      // kuki bağlı brauzerdə atır
+  const reloadBroken = async () => {
+    const n = +(store?.getItem(KEY) || 0);
+    if (!store || n >= TRIES || !document.createElement('canvas').getContext('webgl2')) return false;
+    while (!navigator.onLine) await new Promise((r) => setTimeout(r, 1000));
+    await new Promise((r) => setTimeout(r, 1500 * (n + 1)));
+    store.setItem(KEY, n + 1);
+    location.reload();
+    return true;
+  };
   const go = async () => {
     if (started) return; started = true;
     // Ünvanlar modulepreload linklərindən gəlir: deploy skripti onları /sahne/js/... edir, ona görə hər ünvanda işləyir
     const mods = [...document.querySelectorAll('link[rel=modulepreload]')].map((l) => l.href);
     const total = mods.length + 1;
+    let broken = false;
     for (const [i, m] of mods.entries()) {
-      try { await import(m); } catch (e) { console.error(m, e); if (m.includes('main')) document.body.classList.add('no3d'); }
+      try { await import(m); } catch (e) { console.error(m, e); broken = true; if (m.includes('main')) document.body.classList.add('no3d'); }
       step((i + 1) / total);
     }
-    await Promise.all([scene3d(), window.__donusumReady, document.fonts ? document.fonts.ready : null]);
+    try { await Promise.all([scene3d(), window.__donusumReady, document.fonts ? document.fonts.ready : null]); } catch (e) { console.error(e); broken = true; }
+    broken = broken || window.__yarimciq || document.body.classList.contains('no3d');
+    if (broken && await reloadBroken()) return;
+    store?.removeItem(KEY);
     step(1);
     dispatchEvent(new Event('sahne-ready'));
   };

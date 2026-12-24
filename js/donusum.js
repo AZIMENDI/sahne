@@ -229,7 +229,7 @@ const mark = () => { let r; marks.push(new Promise((res) => { r = res; })); retu
 const fatDone = mark(), bbDone = mark();
 loader.load('model/kok.glb', (gltf) => {
   const src = firstMesh(gltf.scene);
-  if (!src) { console.error('dönüşüm: kok.glb-də mesh yoxdur'); return; }
+  if (!src) { console.error('dönüşüm: kok.glb-də mesh yoxdur'); fatDone(); return; }
   const geo0 = bakeFloat(src);
   const { geo, H, shards } = shatter(geo0, 220, 17);
   uFat.uSpread.value = H * 0.5;
@@ -244,17 +244,17 @@ loader.load('model/kok.glb', (gltf) => {
   fit(grp, FAT_H);
   fatShards = shards;
   fatDone();
-}, undefined, (e) => { console.error('dönüşüm: kok.glb yüklənmədi', e); fatDone(); });
+}, undefined, (e) => { console.error('dönüşüm: kok.glb yüklənmədi', e); window.__yarimciq = true; fatDone(); });
 
 loader.load('model/body-model.glb', (gltf) => {
   const src = firstMesh(gltf.scene);
-  if (!src) { console.error('dönüşüm: body-model.glb-də mesh yoxdur'); return; }
+  if (!src) { console.error('dönüşüm: body-model.glb-də mesh yoxdur'); bbDone(); return; }
   const { geo, H } = shatter(bakeFloat(src), 190, 90);
   uBB.uSpread.value = H * 0.5;
   bb = new THREE.Mesh(geo, shardMaterial(new THREE.MeshStandardMaterial({ color: '#9C7C46', roughness: 0.34, metalness: 0.58, envMapIntensity: 1.15 }), uBB, false));
   fit(bb, BB_H);
   bbDone();
-}, undefined, (e) => { console.error('dönüşüm: body-model.glb yüklənmədi', e); bbDone(); });
+}, undefined, (e) => { console.error('dönüşüm: body-model.glb yüklənmədi', e); window.__yarimciq = true; bbDone(); });
 return Promise.all(marks);
 }
 

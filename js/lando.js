@@ -346,7 +346,7 @@
   /* ── Açılış keçidi (landonorris.com məntiqi) ──
      Qara ekran → kiçik V monoqramı ştrix-ştrix yazılır (qalın sol, nazik sağ — "Vugar" serif hərfi kimi)
      → ortada yükləmə xətti dolur və "Panel necə işləyir" düyməsinə çevrilir (js/acilis-duyme.js)
-     → V pəncərəyə çevrilir və sürətlə böyüyüb səhifəni açır, düymə öz yerinə enir. */
+     → düymənin arxasından V pəncərə kimi çıxıb böyüyür və səhifəni açır, düymə öz yerinə enir. */
   function intro() {
     const box = $('lgIntro');
     if (!box) return;
@@ -360,6 +360,7 @@
     function run() {
       if (reduce || scrollY > innerHeight) { finish(); start(); return; }   // səhifə ortadan açılıbsa keçidi göstərmə
       document.documentElement.classList.add('lg-lock');            // yüklənərkən scroll yoxdur
+      box.style.animation = 'none';                                 // JS işləyir: CSS-in ehtiyat açılışı lazım deyil
       const W = innerWidth, H = innerHeight;
       $('lgIntroSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
       for (const id of ['lgHoleRect', 'lgGoldRect']) { $(id).setAttribute('width', W); $(id).setAttribute('height', H); }
@@ -429,7 +430,7 @@
       async function turnIntoButton(line) {
         line.classList.add('full');                                      // faiz sönür, yerinə yazı gəlir
         let land = null;
-        try { land = spot && await btn.write(box, line); } catch (e) { console.error('açılış düyməsi:', e); }   // düymə alınmasa da sayt açılsın
+        try { land = spot && await btn.write(box, line, $('lgInkG')); } catch (e) { console.error('açılış düyməsi:', e); }   // düymə alınmasa da sayt açılsın
         reveal(land);
       }
       function reveal(land) {
@@ -438,22 +439,25 @@
         box.classList.add('open');
         start();
         const OPEN = { duration: 820, easing: 'cubic-bezier(.7,0,.16,1)', fill: 'forwards' };
-        const anim = $('lgHoleG').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.18 }, { transform: `scale(${S.toFixed(0)})` }],
+        const toMid = `translate(${(W / 2 - ox).toFixed(1)}px, ${(H / 2 - oy).toFixed(1)}px)`;     // V ekranın ortasından, düymənin arxasından böyüyür
+        const anim = $('lgHoleG').animate([{ transform: `${toMid} scale(0)` }, { transform: `${toMid} scale(1.6)`, offset: 0.24 }, { transform: `${toMid} scale(${S.toFixed(0)})` }],
           OPEN);
         Promise.all([anim.finished, land && land(OPEN.duration, OPEN.easing)]).finally(finish);
       }
     }
     // Pərdə hero şəkli VƏ bütün sayt (hər iki 3D səhnə, modellər, shader-lər, şəkillər və videolar) hazır olanda açılır: sonra scroll donmadan gedir.
-    // Yalnız internet tam kəsiləndə ilişib qalmasın deyə 60 san ehtiyat var.
+    // Vaxt limiti yoxdur: nə qədər lazımdırsa dolur (js/yukle.js şəbəkə kəsiləndə təkrar cəhd edir).
     let imgOk, siteOk, siteK = 0, imgDone = false;
     const img = new Promise((r) => { imgOk = r; });
     const site = new Promise((r) => { siteOk = r; });
-    const im = new Image(); im.onload = im.onerror = () => { imgDone = true; imgOk(); }; im.src = `${IMG}vuqar_gold_cutout.webp`;
+    const HERO = `${IMG}vuqar_gold_cutout.webp`, im = new Image(); im.onload = () => { imgDone = true; imgOk(); };
+    im.onerror = () => setTimeout(() => { im.src = HERO; }, 2000);              // şəbəkə qayıdana qədər
+    im.src = HERO;
     addEventListener('sahne-load', (e) => { siteK = Math.max(siteK, e.detail); });
     addEventListener('sahne-ready', () => siteOk(), { once: true });
     const medya = window.__medya;                          // js/yukle.js: şəkillər və videolar
     const progress = () => (imgDone ? 0.1 : 0) + 0.45 * siteK + 0.45 * medya.progress();
-    const ready = Promise.race([Promise.all([img, site, medya.ready]), new Promise((r) => setTimeout(r, 60000))]);
+    const ready = Promise.all([img, site, medya.ready]);
     run();                                                     // skript body-nin sonundadır: SVG artıq DOM-dadır, modulları gözləmirik
   }
 
