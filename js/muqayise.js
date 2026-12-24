@@ -47,11 +47,13 @@ export function compareCard(r, i) {
   return c;
 }
 
-/** Video yalnız kart ekrandaykən oynayır; ekrana yaxınlaşanda yüklənir. */
+/** Video yalnız kart ekrandaykən oynayır; 2 ekran qabaqdan yüklənir. */
 function playWhenSeen(v) {
+  const load = () => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } };
+  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { load(); io.disconnect(); } }, { rootMargin: '200% 0px' }).observe(v);
   new IntersectionObserver(([e]) => {
     if (e.isIntersecting) {
-      if (!v.src) { v.src = v.dataset.src; v.preload = 'auto'; }
+      load();
       v.play().catch(() => {});                  // iOS enerji rejimi rədd edə bilər: poster qalır
     } else v.pause();
   }, { threshold: 0.25 }).observe(v);

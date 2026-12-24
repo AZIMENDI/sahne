@@ -257,13 +257,15 @@
     const stmt = $('lgStmt');
     words(stmt, 55); once(stmt.parentElement, 0.35);
     box.querySelectorAll('.lg-quote').forEach((q) => { words(q.querySelector('p'), 45); once(q, 0.6); });
-    // Videolar yalnız ekrandaykən yüklənir və oynayır
+    // Video 3 ekran qabaqdan yüklənir, yalnız ekrandaykən oynayır. O vaxta qədər ilk kadrı (poster) görünür.
+    const loadVideo = (v) => { if (!v.src) { v.preload = 'auto'; v.src = v.dataset.src; } };
+    const near = new IntersectionObserver((es, io) => es.forEach((e) => { if (e.isIntersecting) { loadVideo(e.target); io.unobserve(e.target); } }), { rootMargin: '300% 0px' });
     const vio = new IntersectionObserver((es) => es.forEach((e) => {
       const v = e.target;
-      if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+      if (e.isIntersecting) { loadVideo(v); v.play().catch(() => {}); } else v.pause();
     }), { rootMargin: '200px 0px' });
     const cards = [...box.querySelectorAll('.lg-card')].map((el) => ({ el, m: el.querySelector('video, img'), speed: +el.dataset.speed || 0.1, ty: 0 }));
-    cards.forEach((c) => { if (c.m.tagName === 'VIDEO') vio.observe(c.m); });
+    cards.forEach((c) => { if (c.m.tagName === 'VIDEO') { near.observe(c.m); vio.observe(c.m); } });
     // Dərinlik: kartlar fərqli sürətlə üzür, ekranın ortasına gələndə rənglənir
     const gal = $('lgGallery');
     whileSeen(gal, (snap) => {
@@ -441,6 +443,24 @@
     const ready = Promise.race([Promise.all([img, site]), new Promise((r) => setTimeout(r, 60000))]);
     run();                                                     // skript body-nin sonundadır: SVG artıq DOM-dadır, modulları gözləmirik
   }
+
+  /* ── Şəkilləri qabaqcadan yüklə: pərdə açılandan sonra, səhifədəki sıra ilə, eyni anda ən çox 3 ədəd.
+     Brauzerin öz "lazy" yükləməsi kart ekrana çatanda başlayır; zəif şəbəkədə boş qutu görünürdü. ── */
+  function warmImages() {
+    if (navigator.connection && navigator.connection.saveData) return;   // istifadəçi trafikə qənaət rejimindədir
+    const AT_ONCE = 3;
+    const queue = [...document.querySelectorAll('#lgGallery img[loading=lazy], #res img[loading=lazy]')];
+    const next = () => {
+      const im = queue.shift();
+      if (!im) return;
+      if (im.complete && im.naturalWidth) { next(); return; }
+      im.addEventListener('load', next, { once: true });
+      im.addEventListener('error', next, { once: true });
+      im.loading = 'eager';
+    };
+    for (let i = 0; i < AT_ONCE; i++) next();
+  }
+  addEventListener('sahne-ready', warmImages, { once: true });
 
   window.lgTopo = topo;              // kalkulyator kartı da eyni xətləri işlədir (js/hesab.js)
   // Açılış birinci işə düşür: başqa hissədə xəta olsa da qara pərdə açılsın
