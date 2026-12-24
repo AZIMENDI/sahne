@@ -20,7 +20,7 @@
 .tm-card img, .tm-fly .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tm-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(22, 20, 15, .62) 0%, transparent 45%); }
 .tm-tag { position: absolute; top: 9px; right: 9px; z-index: 1; padding: 4px 8px; border-radius: 99px; color: #fff; font: 600 9px/1 Onest, sans-serif;
-  letter-spacing: .22em; background: rgba(22, 20, 15, .4); border: 1px solid rgba(255, 255, 255, .25); backdrop-filter: blur(6px); }
+  letter-spacing: .22em; background: rgba(22, 20, 15, .55); border: 1px solid rgba(255, 255, 255, .25); }
 .is-new .tm-tag, .tm-fly .tm-tag { background: var(--gold); color: var(--ink); border-color: transparent; }
 .tm-name { position: absolute; left: 12px; bottom: 11px; z-index: 1; color: #fff; font: 500 10.5px/1 Onest, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
 .is-new .tm-name { color: #f3dc8a; }

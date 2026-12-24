@@ -4,7 +4,7 @@
 import { doors } from './qapi.js';
 import { RES, compareCard } from './muqayise.js';
 import { fillReviews } from './reyler.js';
-import { el, onceVisible, phase, railControls, reduce, splitHeads, whileVisible } from './sonra-ui.js';
+import { el, hideFar, onceVisible, phase, railControls, reduce, splitHeads, whileVisible } from './sonra-ui.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,6 +12,7 @@ function results() {
   const rail = $('resRail');
   RES.forEach((r, i) => rail.append(compareCard(r, i)));
   railControls(rail, { prev: $('resPrev'), next: $('resNext'), count: $('resCount'), bar: $('resBar') });
+  hideFar(rail);
 }
 
 function reviews() {
@@ -22,13 +23,14 @@ function reviews() {
     prev: $('reyPrev'), next: $('reyNext'), count: $('reyCount'),
     onChange: (k) => [...dots.children].forEach((d, j) => d.classList.toggle('on', j === k)),
   });
+  hideFar(rail);
   // Qaranlıq səhnə ekrana girəndə bir az kiçikdən tam ölçüyə açılır (vərəq kimi)
   const sheet = $('rey');
   let last = '';
   whileVisible(sheet, () => {
     const b = sheet.getBoundingClientRect();
     const k = (reduce.matches ? 1 : phase(1 - b.top / innerHeight, 0.05, 0.75)).toFixed(3);
-    if (k !== last) { last = k; sheet.style.setProperty('--in', k); }   // dəyişməyibsə yazma (şüşə qatları yenidən çəkilməsin)
+    if (k !== last) { last = k; sheet.style.transform = `scale(${(0.94 + 0.06 * k).toFixed(4)})`; }   // CSS dəyişəni yox: o, hər kadrda bütün kartların üslubunu yenidən hesabladırdı
   });
 }
 

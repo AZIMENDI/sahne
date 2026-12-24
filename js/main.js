@@ -293,7 +293,7 @@ async function buildWorld(canvas, imgs) {
   const zeng = await buildZeng(scene, S1, [front, back]);
   const analiz = buildAnaliz(scene, S2, [front, back], zeng);
   const laptop = await buildLaptop(scene, LAP);
-  const ekran = buildEkran(laptop.mount, laptop, [moves, dishes], SCREEN, wall.atlasTex);
+  const ekran = buildEkran(laptop.mount, laptop, [moves, dishes], SCREEN, wall.clipTex);
   laptop.update(1, 0, 0);                                   // açıq qapaqla ekranın yeri (kartların mənbəyi)
   laptop.root.updateMatrixWorld(true);
   const screenAt = ekran.at(ekran.size.CW / 2, ekran.size.CH / 2);
@@ -302,7 +302,7 @@ async function buildWorld(canvas, imgs) {
   const lastCard = dieta.top(dieta.count - 1);
   const yemek = buildYemek(scene, new THREE.Vector3(lastCard.x, 1.2, lastCard.z - 1.3), lastCard, dishes,
     { out: [dl(0.7), yl(0.55)], exit: [Y1 - 0.004, Y1 + 0.03] });
-  const panel = await buildPanel(scene, P6, moves, wall.videos[wall.videos.length - 1]);
+  const panel = await buildPanel(scene, P6, moves, wall.videos[wall.videos.length - 1], wall.heroTex);
   const netice = buildNetice(scene, R8, [[front, frontAfter], [back, backAfter]], NETICE);
   const komanda = buildKomanda(canvas.parentElement);
   return { sky, floor, dust, wall, zeng, analiz, laptop, ekran, plan, dieta, yemek, panel, netice, komanda };
@@ -424,7 +424,8 @@ async function main() {
     const onLaptop = cur > SCREEN.boot[0] && cur < SCREEN.diet[0];   // ekrandakı hərəkət kiçik şəkilləri canlı video oynayır
     if (cur > VIDEO_ARM || cur > LAP_IN[0]) wall.arm();
     const onWall = cur > Y1 - 0.012 && u9 < komanda.T.dissolve[1];
-    wall.setPlaying(snap ? null : onWall ? 'wall' : onLaptop ? 'laptop' : null);   // laptop və ya divar/panel kadrda olanda
+    const onPanel = cur > ql(0.12);                      // telefon öndədir, divar 75% dumanda: dörd böyük video boşuna oxunmasın
+    wall.setPlaying(snap ? null : onWall ? (onPanel ? 'panel' : 'wall') : onLaptop ? 'laptop' : null);   // laptop və ya divar/panel kadrda olanda
     if (u9 < komanda.T.dissolve[1] + 0.02) {             // Team-də 3D tam örtüləndən sonra çəkmirik
       const t = now / 1000;
       render3D(t, dt);

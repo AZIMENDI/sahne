@@ -391,7 +391,7 @@ function placeTags(cur) {
 }
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let cur = progress(), last = performance.now(), on = false, raf = 0;
+let cur = progress(), last = performance.now(), on = false, raf = 0, lastVeil = '';
 const camPos = new THREE.Vector3();
 const due = pacer();
 function tick(now) {
@@ -421,7 +421,8 @@ function tick(now) {
   // Keçid pərdəsi: girişdə və çıxışda səhnə qonşu bölmələrin krem rənginə əriyir (sərt xətt yoxdur)
   const rb = hero.getBoundingClientRect(), vh = innerHeight;
   const leave = smooth(0.42, 0.02, (rb.bottom - vh) / vh);
-  sec.style.setProperty('--veil', Math.max(smooth(0, 0.9, rb.top / vh), leave).toFixed(3));
+  const veil = Math.max(smooth(0, 0.9, rb.top / vh), leave).toFixed(3);
+  if (veil !== lastVeil) { lastVeil = veil; sec.style.setProperty('--veil', veil); }   // dəyişməyibsə yazma: bölmənin bütün üslubu yenidən hesablanır
   topEl.style.opacity = ((innerWidth >= 900 ? 1 : 1 - smooth(0.3, 0.42, cur)) * (1 - leave)).toFixed(3);
   placeTags(cur);
   paintRail(cur);

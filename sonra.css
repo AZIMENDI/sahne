@@ -44,7 +44,7 @@
 .rail-nav .count { margin-right: 8px; color: var(--ink-soft); font: 500 13px/1 Onest, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
 .rail-nav .count b { color: var(--ink); font-weight: 600; }
 .rail-nav button { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--gold-deep);
-  border: 1px solid rgba(156, 124, 20, .35); background: rgba(255, 253, 249, .6); -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid rgba(156, 124, 20, .35); background: rgba(255, 253, 249, .8);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 24px -14px rgba(70, 52, 20, .5); transition: transform .25s var(--ease), background .25s, opacity .25s; }
 .rail-nav button:hover:not(:disabled) { transform: translateY(-2px); background: #fff; }
 .rail-nav button:active:not(:disabled) { transform: translateY(0) scale(.96); }
@@ -91,6 +91,8 @@
   background: radial-gradient(70% 38% at 16% 0%, rgba(255, 251, 240, .8), transparent 72%),
     linear-gradient(to right, rgba(120, 96, 58, .07), transparent 14%, transparent 86%, rgba(120, 96, 58, .07)); }
 .res { padding: 12vh 0 10vh; }
+/* Ekrandan uzaq kartlar çəkilmir (js/sonra-ui.js hideFar); yerləri qalır */
+.rail.uzaq > *, .rail > .uzaq { visibility: hidden; }
 .cmp-card { width: min(78vw, 340px); }
 .js-sonra .cmp-card { opacity: 0; transform: translateY(34px) scale(.97);
   transition: opacity .8s ease calc(var(--i) * 90ms), transform 1s var(--ease) calc(var(--i) * 90ms); }
@@ -108,8 +110,8 @@
     linear-gradient(90deg, rgba(22, 20, 15, .3), transparent 15%, transparent 85%, rgba(22, 20, 15, .3));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 0 0 1px rgba(255, 255, 255, .08); }
 .cmp .lb { position: absolute; top: 14px; z-index: 2; padding: 7px 11px; border-radius: 99px; font: 600 10px/1 Onest, sans-serif; letter-spacing: .2em;
-  -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); transition: opacity .2s; pointer-events: none; }
-.cmp .lb.b { left: 14px; color: #f3eee4; background: rgba(22, 20, 15, .38); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+  transition: opacity .2s; pointer-events: none; }
+.cmp .lb.b { left: 14px; color: #f3eee4; background: rgba(22, 20, 15, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
 .cmp .lb.a { right: 14px; color: var(--ink); background: rgba(212, 175, 55, .9); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); opacity: 0; }
 .cmp .hd { position: absolute; top: 0; bottom: 0; left: 0; width: 84px; margin-left: -42px; z-index: 3; touch-action: pan-y; cursor: ew-resize; will-change: transform; }
 .cmp .hd::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px;
@@ -183,8 +185,8 @@
 }
 
 /* ── Rəylər: işıqlı qaranlıq səhnə + şüşə kartlar ── */
-.rey { --in: 1; --lvl: 0; position: relative; isolation: isolate; overflow: hidden; margin: 4vh 10px 0; padding: 13vh 0 8vh; border-radius: 34px;
-  background: #16140f; color: #f3eee4; transform: scale(calc(.94 + .06 * var(--in))); transform-origin: 50% 0;
+.rey { --lvl: 0; position: relative; isolation: isolate; overflow: hidden; margin: 4vh 10px 0; padding: 13vh 0 8vh; border-radius: 34px;
+  background: #16140f; color: #f3eee4; transform-origin: 50% 0;
   box-shadow: 0 -30px 60px -40px rgba(60, 44, 16, .5); }
 .rey::before { content: ""; position: absolute; left: 8%; right: 8%; top: 0; height: 1px; z-index: 1;
   background: linear-gradient(90deg, transparent, rgba(243, 220, 138, .7), transparent); }
@@ -198,7 +200,7 @@
 .rey-bg .o3 { width: 60vw; max-width: 600px; left: 30%; bottom: -18%; background: radial-gradient(closest-side, rgba(255, 238, 196, .22), transparent);
   animation: drift3 23s ease-in-out infinite alternate; }
 .rey-bg .q { position: absolute; right: -4vw; top: 16%; color: rgba(212, 175, 55, .13); font: 600 clamp(320px, 80vw, 900px)/.8 Onest, sans-serif; letter-spacing: -.05em; }
-.rey-bg::after { content: ""; position: absolute; inset: 0; opacity: .07; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .85  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.rey-bg::after { content: ""; position: absolute; inset: 0; opacity: .07; background-image: url("img/kuy.webp"); }
 @keyframes drift1 { to { transform: translate3d(14vw, -8vh, 0) scale(1.08); } }
 @keyframes drift2 { to { transform: translate3d(-16vw, 6vh, 0) scale(.92); } }
 @keyframes drift3 { to { transform: translate3d(-10vw, -10vh, 0) scale(1.1); } }
@@ -213,7 +215,7 @@
 
 .rey-card { --lvl: 0; position: relative; width: min(78vw, 360px); display: flex; flex-direction: column; gap: 18px; padding: 22px 20px 18px; border-radius: 28px; color: #f3eee4;
   background: linear-gradient(155deg, rgba(255, 248, 232, .17) 0%, rgba(255, 248, 232, .07) 45%, rgba(255, 248, 232, .045) 100%);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  /* backdrop blur yox: fon onsuz da yumşaq işıqdır, bulanıqlıq isə hər scroll kadrında yenidən hesablanırdı */
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(212, 175, 55, .16), 0 34px 60px -34px rgba(0, 0, 0, .8),
     0 0 calc(10px + var(--lvl) * 48px) calc(var(--lvl) * 4px) rgba(212, 175, 55, calc(var(--lvl) * .42)); }
 .js-sonra .rey-card { opacity: 0; transform: translateY(34px); transition: opacity .8s ease calc(var(--i) * 90ms), transform 1s var(--ease) calc(var(--i) * 90ms), box-shadow .15s linear; }
@@ -334,12 +336,8 @@
 /* Son bölmə: lando.css (Lando prototipindən köçürülüb) */
 
 /* ── Ehtiyat və əlçatanlıq ── */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .rey-card { background: linear-gradient(155deg, #3a342a, #27231c); }
-  .cmp .hd b { background: rgba(22, 20, 15, .65); }
-}
 @media (prefers-reduced-transparency: reduce) {
-  .rey-card { -webkit-backdrop-filter: none; backdrop-filter: none; background: #2a261e; }
+  .rey-card { background: #2a261e; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rey-bg i, .cmp-card.glint .hd b::after, .btn.gold::after, .rey-card .cap.in, .cmp.punch, .cmp.punch .flash { animation: none !important; }

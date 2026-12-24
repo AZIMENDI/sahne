@@ -87,7 +87,7 @@
     if (started) return;
     started = true;
     const media = [...document.querySelectorAll('img, svg image[href], video[data-src]')].filter((m) => !m.closest('.no3d-pair'));
-    const WALL = 5;                                       // divarın videoları 3D səhnə qurulanda məlum olur
+    const WALL = 5;                                       // ən çoxu: divarın videoları 3D səhnə qurulanda məlum olur
     parts = new Array(media.length + WALL + 1).fill(0);   // +1: səhnələrin gizli ilk çəkilişi (100% ondan sonra)
     const load = async (i, job) => {
       try { await job((k) => { parts[i] = k; }); } catch (e) { console.warn('media ötürüldü:', e.message); }
@@ -96,8 +96,11 @@
     const kinds = { IMG: photo, image: svgImage, VIDEO: clip };
     const queue = media.map((m, i) => () => load(i, (part) => kinds[m.tagName](m, part)));
     const worker = async () => { for (let job = queue.shift(); job; job = queue.shift()) await job(); };
-    const wall = scene().then(() => Promise.all(((window.__sahne && window.__sahne.videos) || [])
-      .map((v, i) => load(media.length + i, (part) => wallVideo(v, part)))));
+    const wall = scene().then(() => {
+      const list = (window.__sahne && window.__sahne.videos) || [];
+      for (let i = list.length; i < WALL; i++) parts[media.length + i] = 1;   // telefonda video azdır (3)
+      return Promise.all(list.map((v, i) => load(media.length + i, (part) => wallVideo(v, part))));
+    });
     await Promise.all([wall, ...Array.from({ length: AT_ONCE }, worker)]);
     // 3D səhnənin sonradan yaratdığı şəkillər (komanda kartları) də boş qalmasın
     const late = [...document.images].filter((im) => !im.closest('.no3d-pair') && !(im.complete && im.naturalWidth));

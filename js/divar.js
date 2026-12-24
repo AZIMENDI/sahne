@@ -1,6 +1,6 @@
 // 05 — Sonsuz video divarı: ekranlar kadrın hər tərəfindən kənara çıxır və sıra-sıra axır, heç yerdə sonu görünmür.
 // Aydınlıq: ön ekran öz videosu; onun ətrafı (kamera yaxından keçir) 4K mənbədən ayrıca mozaika; uzaqdakılar 3 mozaika.
-// Düzülüş media/divar-meta.js-dədir (proses-3d/divar_aydin.py: eyni çəkilişin hissələri bir-birindən uzaq).
+// Düzülüş media/divar-duzulus.js-dədir (proses-3d/divar_aydin.py: eyni çəkilişin hissələri bir-birindən uzaq).
 import * as THREE from 'three';
 import { instancedScreens, fovFromHorizontal, motion } from './util.js';
 
@@ -31,9 +31,11 @@ function videoControl(far, near) {
     armed = true;
     videos.filter((v) => !v.src.startsWith('blob:')).forEach((v) => { v.preload = 'auto'; v.load(); });   // blob: yukle.js artıq açıb
   };
-  /** 'wall': hamısı, 'laptop': yalnız uzaq mozaikalar, null: dayandır. Yalnız dəyişəndə toxunur. */
+  const hero = near.slice(-1);
+  const LISTS = { wall: videos, laptop: far, panel: hero };
+  /** 'wall': hamısı, 'laptop': uzaq mozaikalar, 'panel': yalnız telefondakı video (divar dumandadır), null: dayandır. */
   const setPlaying = (mode) => {
-    const want = mode === 'wall' ? videos : mode === 'laptop' ? far : [];
+    const want = LISTS[mode] || [];
     if (want === active || (!want.length && !active.length)) return;
     if (want.length) arm();
     active.filter((v) => !want.includes(v)).forEach((v) => v.pause());
@@ -50,8 +52,27 @@ function videoControl(far, near) {
   return { arm, setPlaying, retry, prime, rest };
 }
 
+/**
+ * Video teksturu növbə ilə yenilənir: beş böyük video eyni kadrda GPU-ya getsə, həmin kadr gecikir.
+ * THREE.VideoTexture bunu idarə etməyə qoymur, ona görə adi teksturdur və needsUpdate-i yalnız növbə qoyur.
+ */
+const UPLOADS_PER_FRAME = 2;
+const queue = [], polled = [];                            // polled: requestVideoFrameCallback olmayan köhnə brauzer
+function uploadNext() {
+  polled.forEach(([v, ready]) => { if (!v.paused) ready(); });
+  queue.splice(0, UPLOADS_PER_FRAME).forEach((t) => { t.needsUpdate = true; });
+}
+function trackFrames(v, t) {
+  const ready = () => { if (v.readyState >= 2 && !queue.includes(t)) queue.push(t); };
+  if (!v.requestVideoFrameCallback) { polled.push([v, ready]); v.addEventListener('loadeddata', ready); return; }
+  const next = () => { ready(); v.requestVideoFrameCallback(next); };
+  v.requestVideoFrameCallback(next);
+}
+
 function videoTexture(v) {
-  const t = new THREE.VideoTexture(v);
+  const t = new THREE.Texture(v);
+  t.isVideoTexture = true; t.update = () => {};           // three.js-in video yolu (hazır yaddaşa yazır), vaxtı isə bizim növbə seçir
+  trackFrames(v, t);
   t.colorSpace = THREE.NoColorSpace;          // sRGB dəyərləri olduğu kimi çıxır
   t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
   return t;
@@ -67,8 +88,10 @@ export function buildWall(scene, meta, mediaBase) {
   const heroAngle = angleOf(heroCol);
   const heroPos = new THREE.Vector3(radius * Math.sin(heroAngle), rowY(heroRow), -radius * Math.cos(heroAngle));
 
-  const near = innerWidth < innerHeight ? meta.near.phone : meta.near.desk;
-  const farVideos = meta.atlases.map((f) => makeVideo(`${mediaBase}/${f}`));
+  // Telefon: bütün uzaq kliplər bir yüngül videoda (ekranda hər biri ≤ 160 px), yaxındakılar isə aydın mozaikada
+  const kind = innerWidth < innerHeight ? 'phone' : 'desk';
+  const near = meta.near[kind], far = meta.far[kind];
+  const farVideos = far.atlases.map((f) => makeVideo(`${mediaBase}/${f}`));
   const nearVideo = makeVideo(`${mediaBase}/${near.src}`);
   const heroVideo = makeVideo(`${mediaBase}/${meta.heroSrc}`);
   const atlasTex = farVideos.map(videoTexture);
@@ -82,10 +105,13 @@ export function buildWall(scene, meta, mediaBase) {
   };
   const screenAt = (c, r) => ({ angle: angleOf(c), y: rowY(r), dir: mod(r, 2) ? -1 : 1 });
   const px = (x, y, w, h, W, H) => [(x + 1) / W, 1 - (y + h - 1) / H, (w - 2) / W, (h - 2) / H];   // 1 px içəri: qonşu kafel sızmır
+  const per = far.gridCols * far.gridRows;
   const farRect = (i) => {
-    const per = meta.gridCols * meta.gridRows, k = i % per, w = meta.atlasW / meta.gridCols, h = meta.atlasH / meta.gridRows;
-    return px((k % meta.gridCols) * w, Math.floor(k / meta.gridCols) * h, w, h, meta.atlasW, meta.atlasH);
+    const k = i % per, w = far.w / far.gridCols, h = far.h / far.gridRows;
+    return px((k % far.gridCols) * w, Math.floor(k / far.gridCols) * h, w, h, far.w, far.h);
   };
+  /** Klipin videosu və oradakı yeri (laptop ekranındakı kiçik şəkillər üçün) */
+  const clipTex = (i) => ({ tex: atlasTex[Math.floor(i / per)], rect: farRect(i) });
 
   const group = new THREE.Group(), mats = [];
   const addScreens = (tex, list) => {
@@ -95,7 +121,6 @@ export function buildWall(scene, meta, mediaBase) {
     return mesh;
   };
   const farScreens = (cells) => atlasTex.forEach((tex, a) => {
-    const per = meta.gridCols * meta.gridRows;
     addScreens(tex, cells.filter(([c, r]) => Math.floor(clipAt(c, r) / per) === a)
       .map(([c, r]) => ({ ...screenAt(c, r), rect: farRect(clipAt(c, r)) })));
   });
@@ -108,7 +133,8 @@ export function buildWall(scene, meta, mediaBase) {
     }
   }
   farScreens(cells);
-  addScreens(videoTexture(heroVideo), [{ ...screenAt(heroCol, heroRow), rect: [0, 0, 1, 1] }]);
+  const heroTex = videoTexture(heroVideo);
+  addScreens(heroTex, [{ ...screenAt(heroCol, heroRow), rect: [0, 0, 1, 1] }]);
   const nearMesh = addScreens(videoTexture(nearVideo),
     near.tiles.map(([c, r, x, y, w, h]) => ({ ...screenAt(c, r), rect: px(x, y, w, h, near.w, near.h) })));
   // Cihaz böyük videonu aça bilmirsə, həmin ekranlar boş qalmır: uzaq mozaikadan göstərilir
@@ -128,6 +154,7 @@ export function buildWall(scene, meta, mediaBase) {
   /** Axın: qonşu sıralar əks tərəfə sürüşür. on 0..1: yaxın planda dayanır, kamera uzaqlaşanda açılır. */
   let flow = 0;
   const update = (on, dt) => {
+    uploadNext();
     if (on > 0 && !motion.reduce) flow += dt; else flow = 0;
     const shift = on * DRIFT.reach * step * Math.sin(flow * 2 * Math.PI / DRIFT.period);
     mats.forEach((m) => { m.uniforms.shift.value = shift; });
@@ -150,5 +177,5 @@ export function buildWall(scene, meta, mediaBase) {
   };
 
   const nearList = [nearVideo, heroVideo];
-  return { videos: [...farVideos, ...nearList], atlasTex, keys, setHaze, update, ...videoControl(farVideos, nearList) };
+  return { videos: [...farVideos, ...nearList], clipTex, heroTex, keys, setHaze, update, ...videoControl(farVideos, nearList) };
 }

@@ -88,7 +88,8 @@
      Toxunuş yoxdursa (telefonda) görünməz "kursor" kadrda yavaş gəzir ki, canlılıq yenə görünsün.
      Azaldılmış hərəkətdə statik qalır. Yalnız hero ekrandaykən işləyir (whileSeen). */
   function liveTopo(svgT, watchEl) {
-    const w = 1000, h = 1600, R = 250, N = 90;
+    const phone = matchMedia('(pointer: coarse)').matches;
+    const w = 1000, h = 1600, R = 250, N = phone ? 48 : 90;   // telefonda əyri onsuz da hamardır: nöqtə yarıya qədər az
     svgT.setAttribute('viewBox', `0 0 ${w} ${h}`);
     svgT.setAttribute('preserveAspectRatio', 'xMidYMid slice');
     svgT.innerHTML =
@@ -127,7 +128,7 @@
       lift += ((reduce ? 0 : idle ? 0.55 : 1) - lift) * 0.1;
 
       // Hamar əyri: nöqtələrin ortaları arasında kvadrat Bézier (künclər görünmür)
-      const f = (v) => v.toFixed(1);
+      const f = phone ? Math.round : (v) => v.toFixed(1);   // telefonda 1 vahid 0.4 px-dir
       const smooth = (P, closed) => {
         const m = (i) => [(P[i][0] + P[(i + 1) % P.length][0]) / 2, (P[i][1] + P[(i + 1) % P.length][1]) / 2];
         if (closed) {
@@ -172,7 +173,7 @@
       ink.setAttribute('d', dInk);
       gold.setAttribute('d', dGold);
     }
-    whileSeen(watchEl, (snap) => draw(performance.now(), snap), 30);      // yavaş dalğa: 30 kadr kifayətdir
+    whileSeen(watchEl, (snap) => draw(performance.now(), snap), phone ? 20 : 30);      // yavaş dalğa: 20–30 kadr kifayətdir
   }
 
   /* ── Hero: tam ekran Vüqar → ortada kart, "Vüqardan mesaj", axan yazı, imza; sonda səhnə rənginə keçid ── */
@@ -275,18 +276,22 @@
     cards.forEach((c) => { if (c.m.tagName === 'VIDEO') { near.observe(c.m); vio.observe(c.m); } });
     // Dərinlik: kartlar fərqli sürətlə üzür, ekranın ortasına gələndə rənglənir
     const gal = $('lgGallery');
+    const TINTS = 24;                                     // rəng addımı: gözlə seçilmir, süzgəc isə hər kadrda yenidən çəkilmir
     whileSeen(gal, (snap) => {
       const H = innerHeight, mid = H / 2;
-      for (const c of cards) {
-        const r = c.el.getBoundingClientRect();
-        if (r.bottom < -200 || r.top > H + 200) continue;
+      // Əvvəl hamısı ölçülür, sonra yazılır: növbə ilə olsa, brauzer hər kart üçün üslubu yenidən hesablayır
+      const boxes = cards.map((c) => c.el.getBoundingClientRect());
+      cards.forEach((c, i) => {
+        const r = boxes[i];
+        if (r.bottom < -200 || r.top > H + 200) return;
         const off = (r.top + r.height / 2 - mid) / H;
         const target = reduce ? 0 : -off * c.speed * H * (innerWidth >= 900 ? 0.3 : 1);   // masaüstündə kartlar yan-yanadır: az üzsünlər ki, üst-üstə düşməsinlər
         c.ty = snap ? target : c.ty + (target - c.ty) * 0.12;
-        c.el.style.transform = `translate3d(0, ${c.ty.toFixed(1)}px, 0)`;
-        const col = clamp01(1 - Math.abs(off) * 1.6);
-        c.m.style.filter = `grayscale(${(1 - col).toFixed(2)}) brightness(${(0.78 + col * 0.22).toFixed(2)})`;
-      }
+        const move = `translate3d(0, ${c.ty.toFixed(1)}px, 0)`;
+        if (move !== c.move) { c.move = move; c.el.style.transform = move; }
+        const col = Math.round(clamp01(1 - Math.abs(off) * 1.6) * TINTS) / TINTS;
+        if (col !== c.col) { c.col = col; c.m.style.filter = `grayscale(${(1 - col).toFixed(2)}) brightness(${(0.78 + col * 0.22).toFixed(3)})`; }
+      });
     });
   }
 
@@ -332,9 +337,9 @@
     const update = () => {
       queued = false;
       const y = scrollY, dy = y - lastY;
+      const under = toned.find((s) => { const r = s.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; });   // yazmazdan əvvəl ölç
       if (Math.abs(dy) > 4) { el.classList.toggle('hide', dy > 0 && y > innerHeight * 0.4); lastY = y; }
       el.classList.toggle('float', y > innerHeight * 0.6);
-      const under = toned.find((s) => { const r = s.getBoundingClientRect(); return r.top <= 34 && r.bottom > 34; });
       el.classList.toggle('dark', !!under && under.dataset.tone === 'dark');
     };
     const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };

@@ -35,6 +35,17 @@ export function whileVisible(node, tick) {
   }).observe(node);
 }
 
+/**
+ * Sıranın ekrandan uzaq kartları çəkilmir (sonra.css .uzaq): hər kart bir neçə ayrıca GPU qatıdır, hamısı birlikdə
+ * scroll-u 25 kadra salırdı. Yan ehtiyat bir ekrandır: sürüşdürəndə və ya Tab-la keçəndə kart artıq hazırdır.
+ */
+export function hideFar(rail) {
+  const mark = (es) => es.forEach((e) => e.target.classList.toggle('uzaq', !e.isIntersecting));
+  const cards = new IntersectionObserver(mark, { root: rail, rootMargin: '0px 100%' });
+  [...rail.children].forEach((c) => cards.observe(c));
+  new IntersectionObserver(mark, { rootMargin: '100% 0px' }).observe(rail);
+}
+
 /** Başlıq: h2 sözlərə bölünür ki, söz-söz bulanıqdan qalxsın (səhnədəki dil ilə eyni). */
 export function splitHeads(root = document) {
   root.querySelectorAll('.sec-head h2').forEach((h) => {

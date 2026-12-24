@@ -62,7 +62,7 @@ function play(ctx, x, y, r) {
 }
 
 /** mount: ekranın mərkəzindəki qrup (laptop qapağına bağlı, vahidi metr); ranges: boot / plan / diet (qlobal p). */
-export function buildEkran(mount, size, images, ranges, atlasTex = []) {
+export function buildEkran(mount, size, images, ranges, clipTex) {
   const { w, h } = size;
   const CH = Math.round(CW * h / w);
   const px = w / CW;                                   // 1 canvas px → metr
@@ -248,7 +248,7 @@ export function buildEkran(mount, size, images, ranges, atlasTex = []) {
 
   // Canlı video kiçik şəkilləri: kitabxananın 5 sırası + günün 4 sırası + sürüşdürülən kartdakı şəkil
   const liveMesh = (parent) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), texMaterial(atlasTex[0] || screen.tex, { size: [1, 1], radius: 1 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), texMaterial(screen.tex, { size: [1, 1], radius: 1 }));
     m.visible = false; parent.add(m); return m;
   };
   const libLive = Array.from({ length: 5 }, () => liveMesh(scr));
@@ -259,8 +259,8 @@ export function buildEkran(mount, size, images, ranges, atlasTex = []) {
   ghostLive.material.uniforms.size.value.set(200, 112); ghostLive.material.uniforms.radius.value = 14;
   const videoOf = (i) => {
     if (typeof i !== 'number') return null;
-    const [a, n] = MOVE_TILE[i], tex = atlasTex[a];
-    return tex && tex.image.readyState >= 2 ? [tex, n] : null;
+    const [a, n] = MOVE_TILE[i], clip = clipTex(a * 64 + n);
+    return clip.tex.image.readyState >= 2 ? clip : null;
   };
   /** m-i i hərəkətinin videosu ilə doldurur; x, y, tw, th — ekran canvas px (parent = scr olanda) */
   function setLive(m, i, op, dim, box) {
@@ -268,7 +268,7 @@ export function buildEkran(mount, size, images, ranges, atlasTex = []) {
     m.visible = !!v && op > 0.01;
     if (!m.visible) return;
     const u = m.material.uniforms;
-    u.map.value = v[0]; u.rect.value.set((v[1] % 8) / 8, 1 - (Math.floor(v[1] / 8) + 1) / 8, 1 / 8, 1 / 8);
+    u.map.value = v.tex; u.rect.value.set(...v.rect);
     u.opacity.value = op; u.dim.value = dim;
     if (box) {
       const [x, y, tw, th, r] = box;

@@ -56,10 +56,10 @@ function makeIcon(kind) {
 }
 
 /**
- * @param origin telefonun yeri; atlas hərəkət şəkilləri (img/hereket_atlas.jpg); hero divarın ön videosu
+ * @param origin telefonun yeri; atlas hərəkət şəkilləri (img/hereket_atlas.jpg); hero divarın ön videosu, heroTex onun teksturu (ortaq: GPU-ya bir dəfə gedir)
  * update(x, t): x = 06 seqmentinin daxilində 0..1
  */
-export async function buildPanel(scene, origin, atlas, hero) {
+export async function buildPanel(scene, origin, atlas, hero, heroTex) {
   const W = SCREEN_PX.w, H = SCREEN_PX.h;
   const homeCv = document.createElement('canvas'), workCv = document.createElement('canvas');
   [homeCv, workCv].forEach((cv) => { cv.width = W; cv.height = H; });
@@ -90,8 +90,6 @@ export async function buildPanel(scene, origin, atlas, hero) {
 
   // Video: ekrandakı kiçik şəkil 3D çıxır, böyüyür, oynayır
   const v = UI.video;
-  const heroTex = new THREE.VideoTexture(hero);
-  heroTex.colorSpace = THREE.NoColorSpace;
   const vw = v.w * kx, vh = v.h * kx;
   const video = new THREE.Mesh(new THREE.PlaneGeometry(vw, vh), texMaterial(heroTex, { size: [vw, vh], radius: 26 * kx }));
   video.renderOrder = ON_TOP;
